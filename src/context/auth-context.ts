@@ -26,7 +26,8 @@ export type AuthContextValue = {
   error: string | null
   clearError: () => void
   signInWithGoogle: () => Promise<void>
-  signOut: () => Promise<void>
+  /** `global` also revokes the session on every other device. */
+  signOut: (scope?: 'local' | 'global') => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

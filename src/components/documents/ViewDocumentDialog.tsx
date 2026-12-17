@@ -31,6 +31,7 @@ type ViewDocumentDialogProps = {
  */
 export function ViewDocumentDialog({ document, open, onOpenChange }: ViewDocumentDialogProps) {
   const [url, setUrl] = useState<string | null>(null)
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -41,10 +42,18 @@ export function ViewDocumentDialog({ document, open, onOpenChange }: ViewDocumen
     setLoading(true)
     setError(null)
     setUrl(null)
+    setDownloadUrl(null)
 
-    getDocumentSignedUrl(supabase, document.storage_path, 60 * 60)
-      .then((signedUrl) => {
-        if (!cancelled) setUrl(signedUrl)
+    Promise.all([
+      getDocumentSignedUrl(supabase, document.storage_path),
+      getDocumentSignedUrl(supabase, document.storage_path, undefined, {
+        download: document.file_name,
+      }),
+    ])
+      .then(([previewUrl, attachmentUrl]) => {
+        if (cancelled) return
+        setUrl(previewUrl)
+        setDownloadUrl(attachmentUrl)
       })
       .catch(() => {
         if (!cancelled) setError('We could not load a preview for this document.')
@@ -87,7 +96,7 @@ export function ViewDocumentDialog({ document, open, onOpenChange }: ViewDocumen
               <p className="text-sm text-pretty text-muted-foreground">{error}</p>
               {url ? (
                 <Button asChild variant="secondary" size="sm">
-                  <a href={url} target="_blank" rel="noreferrer">
+                  <a href={url} target="_blank" rel="noopener noreferrer">
                     <ExternalLink aria-hidden="true" />
                     Open in a new tab
                   </a>
@@ -119,9 +128,17 @@ export function ViewDocumentDialog({ document, open, onOpenChange }: ViewDocumen
           <DialogClose asChild>
             <Button variant="secondary">Close</Button>
           </DialogClose>
-          {url && document ? (
+          {url ? (
+            <Button asChild variant="secondary">
+              <a href={url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink aria-hidden="true" />
+                Open in new tab
+              </a>
+            </Button>
+          ) : null}
+          {downloadUrl && document ? (
             <Button asChild variant="primary">
-              <a href={url} download={document.file_name}>
+              <a href={downloadUrl} download={document.file_name} rel="noopener">
                 <Download aria-hidden="true" />
                 Download
               </a>

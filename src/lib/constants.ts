@@ -8,7 +8,7 @@
 
 export const APP_NAME = 'DocNest'
 export const APP_TAGLINE = 'Your documents, organized.'
-export const APP_VERSION = '0.1.0'
+export const APP_VERSION = '1.0.0'
 export const APP_DESCRIPTION =
   'A personal document vault to store, organize, search and track your important documents.'
 

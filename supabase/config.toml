@@ -1,0 +1,5 @@
+# Only the settings this project depends on. Run `supabase link` to fill in the rest.
+
+[functions.expiry-reminders]
+# Called by pg_cron with a shared secret (x-cron-secret), not a user JWT.
+verify_jwt = false

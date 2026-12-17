@@ -62,7 +62,12 @@ const STORAGE_BUCKET = 'documents'
  * so a name can never escape the user's storage prefix.
  */
 export function sanitizeFilename(name: string): string {
-  return name.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/_{2,}/g, '_')
+  const cleaned = name
+    .replace(/[^a-zA-Z0-9._-]/g, '_')
+    .replace(/_{2,}/g, '_')
+    .replace(/^\.+/, '')
+    .slice(-120)
+  return cleaned || 'document'
 }
 
 export type ExpiryStatus = 'no-expiry' | 'active' | 'expiring-soon' | 'expired'
@@ -127,6 +132,14 @@ export async function createDocument(
   file: File,
   input: DocumentInput,
 ): Promise<Document> {
+  const fileError = validateDocumentFile(file)
+  if (fileError) throw new Error(fileError)
+  const titleError = validateDocumentTitle(input.title)
+  if (titleError) throw new Error(titleError)
+  if (!DOCUMENT_CATEGORIES.includes(input.category as DocumentCategory)) {
+    throw new Error('Unknown category.')
+  }
+
   const documentId = crypto.randomUUID()
   const safeName = sanitizeFilename(file.name)
   const storagePath = `${userId}/${documentId}/${safeName}`
@@ -173,9 +186,15 @@ export async function updateDocument(
   documentId: string,
   updates: Partial<Pick<DocumentInput, 'title' | 'category' | 'expires_at'>>,
 ): Promise<Document> {
+  const patch: Record<string, unknown> = {}
+  if (updates.title !== undefined) patch.title = updates.title.trim()
+  if (updates.category !== undefined) patch.category = updates.category
+  // `undefined` leaves the expiry untouched; `null` clears it.
+  if (updates.expires_at !== undefined) patch.expires_at = updates.expires_at
+
   const { data, error } = await supabase
     .from('documents')
-    .update({ ...updates, expires_at: updates.expires_at ?? null })
+    .update(patch)
     .eq('id', documentId)
     .eq('user_id', userId)
     .select()
@@ -193,11 +212,19 @@ export async function updateDocument(
 export async function getDocumentSignedUrl(
   supabase: SupabaseClient,
   storagePath: string,
-  expiresIn = 60 * 60, // 1 hour
+  expiresIn = 10 * 60, // 10 minutes
+  options?: { download?: string },
 ): Promise<string> {
   const { data, error } = await supabase.storage
     .from(STORAGE_BUCKET)
-    .createSignedUrl(storagePath, expiresIn)
+    .createSignedUrl(
+      storagePath,
+      expiresIn,
+      // Storage sets Content-Disposition: attachment, so the browser saves the
+      // file instead of opening it (the `download` attribute is ignored for
+      // cross-origin links).
+      options?.download ? { download: options.download } : undefined,
+    )
 
   if (error || !data?.signedUrl) throw error ?? new Error('No signed URL returned')
   return data.signedUrl
@@ -232,6 +259,8 @@ export async function deleteDocument(
 export function validateDocumentFile(file: File | null): string | null {
   if (!file) return 'Please select a file to upload.'
 
+  if (file.size === 0) return 'This file is empty.'
+
   if (file.size > MAX_DOCUMENT_SIZE) {
     return 'File is too large. Maximum size is 10 MB.'
   }
@@ -240,6 +269,18 @@ export function validateDocumentFile(file: File | null): string | null {
     return "This file type isn't supported. Please upload a PDF or image (PNG, JPG, JPEG, WEBP)."
   }
 
+  return null
+}
+
+export const MAX_TITLE_LENGTH = 200
+
+/** Client-side title validation. Returns a message, or `null` when valid. */
+export function validateDocumentTitle(title: string): string | null {
+  const trimmed = title.trim()
+  if (!trimmed) return 'Please enter a document title.'
+  if (trimmed.length > MAX_TITLE_LENGTH) {
+    return `Title must be ${MAX_TITLE_LENGTH} characters or fewer.`
+  }
   return null
 }
 

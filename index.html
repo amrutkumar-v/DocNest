@@ -12,27 +12,7 @@
     />
     <title>DocNest — Your documents, organized.</title>
 
-    <script>
-      /*
-        Applies the saved theme before first paint.
-
-        Without this the page renders light and then snaps to dark once React
-        mounts, which reads as a flash on every navigation back to the tab.
-      */
-      ;(function () {
-        try {
-          var stored = window.localStorage.getItem('docnest-theme') || 'system'
-          var dark =
-            stored === 'dark' ||
-            (stored === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
-
-          if (dark) document.documentElement.classList.add('dark')
-          document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
-        } catch (error) {
-          /* Private browsing can block storage; fall back to the light theme. */
-        }
-      })()
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

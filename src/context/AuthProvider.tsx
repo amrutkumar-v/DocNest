@@ -139,7 +139,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [])
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (scope: 'local' | 'global' = 'local') => {
     if (!supabase) {
       setError(SUPABASE_UNAVAILABLE_MESSAGE)
       return
@@ -151,7 +151,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setError(null)
 
     try {
-      const { error: signOutError } = await supabase.auth.signOut()
+      const { error: signOutError } = await supabase.auth.signOut(scope === 'global' ? { scope: 'global' } : undefined)
 
       if (signOutError) {
         logAuthFailure('sign-out', signOutError)

@@ -57,6 +57,31 @@ export type SupabaseMockModule = {
   __mock: SupabaseMockHandle
 }
 
+/**
+ * Chainable stand-in for `supabase.from(table)`: every filter returns the same
+ * builder, and awaiting it (or `.single()` / `.maybeSingle()`) yields no rows.
+ */
+function createQueryStub() {
+  const result = { data: [] as unknown[], error: null }
+  const builder: Record<string, unknown> = {}
+  for (const method of ['select', 'insert', 'update', 'upsert', 'delete', 'eq', 'in', 'order', 'not', 'gte', 'lte']) {
+    builder[method] = () => builder
+  }
+  builder.single = async () => ({ data: null, error: null })
+  builder.maybeSingle = async () => ({ data: null, error: null })
+  // oxlint-disable-next-line unicorn/no-thenable -- mimics the awaitable query builder
+  builder.then = (resolve: (value: typeof result) => unknown) => Promise.resolve(result).then(resolve)
+  return builder
+}
+
+const storageStub = {
+  from: () => ({
+    upload: async () => ({ data: null, error: null }),
+    remove: async () => ({ data: null, error: null }),
+    createSignedUrl: async () => ({ data: { signedUrl: 'https://example.test/signed' }, error: null }),
+  }),
+}
+
 /** Builds the object returned by `vi.mock('@/lib/supabase', …)`. */
 export function createSupabaseModuleMock(options?: { configured?: boolean }): SupabaseMockModule {
   const configured = options?.configured ?? true
@@ -106,7 +131,7 @@ export function createSupabaseModuleMock(options?: { configured?: boolean }): Su
   }
 
   function emit(event: MockAuthEvent, session: MockSession) {
-    for (const callback of [...listeners]) callback(event, session)
+    for (const callback of Array.from(listeners)) callback(event, session)
   }
 
   function createSignOutGate() {
@@ -158,7 +183,7 @@ export function createSupabaseModuleMock(options?: { configured?: boolean }): Su
   }
 
   return {
-    supabase: configured ? { auth } : null,
+    supabase: configured ? { auth, from: createQueryStub, storage: storageStub } : null,
     isSupabaseConfigured: configured,
     missingSupabaseEnvVars: configured ? [] : ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY'],
     __mock: handle,

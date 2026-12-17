@@ -21,8 +21,8 @@ import {
 import { VaultEmptyIcon } from '@/lib/icons'
 import { pluralize } from '@/lib/utils'
 
-type SortOrder = 'newest' | 'oldest' | 'name-asc' | 'name-desc'
-type ExpiryFilter = 'all' | 'no-expiry' | 'expiring-soon' | 'expired'
+type SortOrder = 'newest' | 'oldest' | 'expiry' | 'name-asc' | 'name-desc'
+type ExpiryFilter = 'all' | 'active' | 'no-expiry' | 'expiring-soon' | 'expired'
 type FileTypeFilter = 'all' | 'pdf' | 'image'
 
 function fileTypeOf(document: Document): 'pdf' | 'image' | 'other' {
@@ -70,6 +70,12 @@ export function DocumentVault() {
         switch (sortOrder) {
           case 'oldest':
             return a.created_at.localeCompare(b.created_at)
+          case 'expiry': {
+            // Soonest expiry first; documents without one go last.
+            const ax = a.expires_at ? new Date(a.expires_at).getTime() : Number.POSITIVE_INFINITY
+            const bx = b.expires_at ? new Date(b.expires_at).getTime() : Number.POSITIVE_INFINITY
+            return ax - bx || b.created_at.localeCompare(a.created_at)
+          }
           case 'name-asc':
             return a.title.localeCompare(b.title)
           case 'name-desc':
@@ -289,6 +295,7 @@ function Toolbar({
             className="w-44 shrink-0"
           >
             <option value="all">Any expiry</option>
+            <option value="active">Valid</option>
             <option value="no-expiry">No expiry date</option>
             <option value="expiring-soon">Expiring soon</option>
             <option value="expired">Expired</option>
@@ -302,6 +309,7 @@ function Toolbar({
           >
             <option value="newest">Newest first</option>
             <option value="oldest">Oldest first</option>
+            <option value="expiry">Expiring soonest</option>
             <option value="name-asc">Name (A–Z)</option>
             <option value="name-desc">Name (Z–A)</option>
           </Select>

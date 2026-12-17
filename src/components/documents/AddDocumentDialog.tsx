@@ -20,7 +20,9 @@ import { useToast } from '@/hooks/useToast'
 import {
   createDocument,
   DOCUMENT_CATEGORIES,
+  MAX_TITLE_LENGTH,
   validateDocumentFile,
+  validateDocumentTitle,
   validateExpiryDate,
   type DocumentCategory,
 } from '@/lib/documents'
@@ -89,8 +91,9 @@ export function AddDocumentDialog({ open, onOpenChange }: AddDocumentDialogProps
     }
 
     const trimmedTitle = title.trim()
-    if (!trimmedTitle) {
-      setError('Please enter a document title.')
+    const titleError = validateDocumentTitle(trimmedTitle)
+    if (titleError) {
+      setError(titleError)
       return
     }
 
@@ -167,7 +170,7 @@ export function AddDocumentDialog({ open, onOpenChange }: AddDocumentDialogProps
               onChange={(event) => {
                 const selected = event.target.files?.[0] ?? null
                 setFile(selected)
-                setError(null)
+                setError(selected ? validateDocumentFile(selected) : null)
               }}
               disabled={uploading}
               className="sr-only"
@@ -181,6 +184,7 @@ export function AddDocumentDialog({ open, onOpenChange }: AddDocumentDialogProps
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="e.g. Passport"
+              maxLength={MAX_TITLE_LENGTH}
               disabled={uploading}
               required
               aria-invalid={error && !title.trim() ? true : undefined}

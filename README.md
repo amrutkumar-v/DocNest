@@ -1,128 +1,104 @@
 # DocNest
 
-**Your documents, organized.**
+**Your documents, organized.** A private document vault that stores your important
+documents, keeps them sorted and searchable, and emails you before they expire.
 
-DocNest is a personal document management app for keeping important documents
-organized, accessible and easy to manage from one place.
+## Features
 
-This repository currently contains **Phase 1 — Foundation & UI**: the application
-shell, branding, routing, responsive layout and polished empty states.
-
----
-
-## Status
-
-| Phase | Scope | Status |
-| --- | --- | --- |
-| 1 | Foundation & UI | **Complete** |
-| 2 | Authentication | Not started |
-| 3 | Document Vault | Not started |
-| 4 | Organization & Search | Not started |
-| 5 | Expiry & Reminders | Not started |
-| 6 | Security, Testing & Production | Not started |
-
-### What Phase 1 deliberately does not contain
-
-There is **no backend at all** in this phase. Specifically, there is no
-authentication, no database, no Supabase project, no storage bucket, no document
-records, no expiry calculation, no notification system and no OCR.
-
-Every count shown in the UI is a static `0`. The search, category filter and sort
-controls on the Documents page are rendered but permanently disabled, because
-simulating them would misrepresent a vault that has no documents in it.
-
----
+- Google sign-in (Supabase Auth)
+- Upload PDFs and images (PNG, JPG, WEBP, up to 10 MB) into a private bucket
+- Preview, open, download and delete; edit expiry dates
+- Search by title, file name or category; filter by category, file type and expiry status;
+  sort by newest, oldest, expiring soonest or name
+- Dashboard with "needs attention" list (expiring within 30 days or expired)
+- Email expiry reminders (default 30, 7 and 1 day before), configurable in Settings
+- Light / dark / system theme; responsive from phone to desktop
+- "Sign out all devices"
 
 ## Stack
 
-- **React 19** + **TypeScript**
-- **Vite 8**
-- **Tailwind CSS v4** (CSS-first `@theme` tokens)
-- **shadcn/ui conventions** — Radix primitives + CVA variants, vendored into `src/components/ui`
-- **React Router 7** (declarative `BrowserRouter` routing)
-- **Lucide React** icons
-- **oxlint** for linting
+React 19 · TypeScript · Vite 8 · Tailwind CSS v4 · React Router 7 · Supabase (Auth, Postgres,
+Storage, Edge Functions, pg_cron) · Resend (email) · Vitest · oxlint
 
-## Getting started
+## Security model
+
+- Every table has Row Level Security limited to `auth.uid() = user_id`; clients may only
+  update `title`, `category` and `expires_at`.
+- Storage bucket `documents` is private, limited to 10 MB and the allowed MIME types, and
+  objects are only reachable under the owner's `<user_id>/…` folder.
+- Files are only served through signed URLs that expire after 10 minutes.
+- Database check constraints mirror client validation (title length, size, type, category,
+  storage path ownership).
+- `vercel.json` sets a strict CSP (no inline scripts), HSTS, `X-Frame-Options: DENY` and
+  related headers.
+- Only the public anon / publishable key is used in the browser.
+
+## Local development
 
 ```bash
+cp .env.example .env.local   # fill in your Supabase URL and anon key
 npm install
-npm run dev      # start the dev server
+npm run dev
 ```
 
 | Script | Purpose |
 | --- | --- |
-| `npm run dev` | Start the Vite dev server |
-| `npm run build` | Type-check and build for production |
-| `npm run preview` | Serve the production build locally |
-| `npm run typecheck` | Run `tsc` without emitting |
-| `npm run lint` | Run oxlint |
+| `npm run dev` | Vite dev server |
+| `npm run build` | Type-check and production build |
+| `npm run preview` | Serve the production build |
+| `npm run typecheck` | `tsc` without emitting |
+| `npm run lint` | oxlint |
+| `npm test` | Vitest unit and integration tests |
 
----
+## Deployment
+
+### 1. Supabase
+
+1. Apply the migrations in `supabase/migrations/` (in order) with `supabase db push` or the
+   SQL editor.
+2. **Auth → Providers → Google**: enable it with your Google OAuth client ID and secret.
+3. **Auth → URL Configuration**: set *Site URL* to your production URL and add
+   `https://<your-domain>/**` (and `http://localhost:5173/**` for dev) to *Redirect URLs*.
+
+### 2. Expiry reminder emails
+
+1. Create a [Resend](https://resend.com) account and verify a sending domain.
+2. Set the function secrets and deploy:
+
+   ```bash
+   supabase secrets set REMINDERS_CRON_SECRET=<long-random-string> \
+     RESEND_API_KEY=<resend-key> \
+     REMINDER_FROM_EMAIL="DocNest <reminders@yourdomain.com>" \
+     APP_URL=https://<your-domain>
+   supabase functions deploy expiry-reminders --no-verify-jwt
+   ```
+
+3. Edit the placeholders in `supabase/setup/schedule_expiry_reminders.sql` and run it in the
+   SQL editor. It schedules the function daily at 03:00 UTC.
+
+Each reminder is recorded in `reminder_log`, so a document is never reminded twice for the
+same threshold; changing its expiry date re-arms its reminders.
+
+### 3. Vercel
+
+1. Import the repository in Vercel (framework preset: Vite).
+2. Add environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for
+   Production and Preview.
+3. Deploy. `vercel.json` handles SPA rewrites, caching and security headers. If you use a
+   Supabase custom domain, add it to the CSP in `vercel.json`.
 
 ## Project structure
 
 ```text
 src/
-├── components/
-│   ├── layout/        AppShell, Sidebar, MobileNav, MobileHeader, PageHeader, Brand, BrandMark
-│   ├── ui/            button, card, dialog, input, select, label, switch, badge
-│   ├── AddDocumentDialog.tsx        Placeholder "upload coming soon" dialog
-│   ├── AddDocumentDialogProvider.tsx Owns the single dialog instance
-│   ├── AddDocumentButton.tsx        Shared CTA that opens it
-│   ├── EmptyState.tsx  StatCard.tsx  CategoryCard.tsx  SearchBar.tsx
-│   └── SettingsSection.tsx  SettingsRow.tsx
-├── pages/
-│   ├── Dashboard.tsx  Documents.tsx  Categories.tsx  Settings.tsx  NotFound.tsx
-├── hooks/
-│   └── usePageTitle.ts
-├── lib/
-│   ├── constants.ts   App metadata, navigation, category defaults
-│   ├── icons.ts       Central icon registry
-│   ├── greeting.ts    Anonymous time-of-day greeting
-│   └── utils.ts       `cn` helper and pluralisation
-├── index.css          Design tokens (light + prepared dark) and base styles
-├── App.tsx            Router definition
-└── main.tsx
+├── components/   layout, auth, documents (dialogs, cards), ui primitives
+├── context/      Auth, Theme and Toast providers
+├── hooks/        useAuth, useDocuments, useTheme, useToast, usePageTitle
+├── lib/          documents, notifications, supabase client, OAuth callback, utils
+├── pages/        Dashboard, Documents, Categories, Settings, Login, NotFound
+└── test/         test setup and Supabase mock
+supabase/
+├── migrations/   schema, RLS, storage policies, reminders
+├── functions/    expiry-reminders Edge Function
+└── setup/        cron schedule (needs project secrets)
 ```
-
----
-
-## Design system
-
-All colours, radii and shadows are CSS custom properties in `src/index.css`,
-exposed to Tailwind through `@theme inline`. Components only reference semantic
-names such as `bg-surface`, `text-muted-foreground` or `bg-brand`.
-
-Dark-theme tokens are already declared under `.dark`, so enabling dark mode later
-is a matter of setting a class on `<html>` and unhiding the theme control in
-Settings — no component changes required.
-
----
-
-## Accessibility
-
-- Semantic landmarks (`header`, `nav`, `aside`, `main`) and a skip-to-content link
-- One visible navigation per breakpoint, with `aria-current="page"` on the active item
-- All controls are real `button`, `input`, `select` and `label` elements
-- The dialog is labelled and described, traps focus, and closes on `Escape`
-- Body text meets WCAG AA contrast; verified against the rendered DOM
-- `prefers-reduced-motion` disables the page and dialog animations
-
----
-
-## Notes for later phases
-
-Recorded rather than implemented, per the Phase 1 scope:
-
-- **Phase 2** — Replace the disabled Settings controls with real auth. `AppShell`
-  and routing are already auth-agnostic, so a protected route wrapper can be added
-  around the shell's routes.
-- **Phase 3** — `AddDocumentDialog` is the intended mount point for the upload
-  flow. The `DOCUMENT_CATEGORIES` list is the seed for document records.
-- **Phase 4** — The Documents toolbar controls are already laid out and labelled;
-  they only need state and a data source. `DOCUMENT_SORT_OPTIONS` defines the
-  initial sort list.
-- **Phase 5** — The dashboard's "Expiring Soon" panel and the Notifications
-  settings section are the designated surfaces.
-- **Phase 6** — Dark mode, RLS, storage policies and hardening.

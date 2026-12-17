@@ -1,10 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AppRoutes } from '@/App'
 import { AddDocumentDialogProvider } from '@/components/AddDocumentDialogProvider'
+import { ThemeProvider } from '@/context/ThemeProvider'
 import { ToastProvider } from '@/context/ToastProvider'
 import { AuthProvider } from '@/context/AuthProvider'
 import { createMockSession, type SupabaseMockHandle } from '@/test/supabase-mock'
@@ -20,17 +21,24 @@ async function getMock(): Promise<SupabaseMockHandle> {
   return mod.__mock
 }
 
+/** The Settings page's own sign-out button (the sidebar has another). */
+async function findSettingsSignOut() {
+  return within(await screen.findByRole('main')).findByRole('button', { name: /^sign out$/i })
+}
+
 /** Mirrors the provider stack in `App`, minus `BrowserRouter`. */
 function renderApp(initialPath: string) {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
-      <AuthProvider>
-        <ToastProvider>
-          <AddDocumentDialogProvider>
-            <AppRoutes />
-          </AddDocumentDialogProvider>
-        </ToastProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <ToastProvider>
+            <AddDocumentDialogProvider>
+              <AppRoutes />
+            </AddDocumentDialogProvider>
+          </ToastProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </MemoryRouter>,
   )
 }
@@ -112,7 +120,7 @@ describe('protected routing', () => {
 
     renderApp('/settings')
 
-    expect(await screen.findByRole('button', { name: /sign out/i })).toBeInTheDocument()
+    expect(await findSettingsSignOut()).toBeInTheDocument()
     expect(screen.getAllByText('Ada Lovelace').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Google')).not.toHaveLength(0)
   })
@@ -122,7 +130,7 @@ describe('protected routing', () => {
 
     renderApp('/settings')
 
-    await userEvent.click(await screen.findByRole('button', { name: /sign out/i }))
+    await userEvent.click(await findSettingsSignOut())
 
     await waitFor(() => expect(mock.auth.signOut).toHaveBeenCalledTimes(1))
 
@@ -135,7 +143,7 @@ describe('protected routing', () => {
 
     renderApp('/settings')
 
-    await userEvent.click(await screen.findByRole('button', { name: /sign out/i }))
+    await userEvent.click(await findSettingsSignOut())
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/couldn't sign you out/i)
     expect(screen.queryByRole('button', { name: /continue with google/i })).not.toBeInTheDocument()
@@ -165,14 +173,20 @@ describe('protected routing', () => {
     const { AddDocumentDialogProvider: DialogProvider } = await import(
       '@/components/AddDocumentDialogProvider'
     )
+    const { ThemeProvider: Theme } = await import('@/context/ThemeProvider')
+    const { ToastProvider: Toasts } = await import('@/context/ToastProvider')
 
     render(
       <MemoryRouter initialEntries={['/dashboard']}>
-        <Provider>
-          <DialogProvider>
-            <Routes />
-          </DialogProvider>
-        </Provider>
+        <Theme>
+          <Provider>
+            <Toasts>
+              <DialogProvider>
+                <Routes />
+              </DialogProvider>
+            </Toasts>
+          </Provider>
+        </Theme>
       </MemoryRouter>,
     )
 
@@ -200,6 +214,8 @@ describe('protected routing', () => {
     const { AddDocumentDialogProvider: DialogProvider } = await import(
       '@/components/AddDocumentDialogProvider'
     )
+    const { ThemeProvider: Theme } = await import('@/context/ThemeProvider')
+    const { ToastProvider: Toasts } = await import('@/context/ToastProvider')
     const supabaseModule = await import('@/lib/supabase')
     const testMock = (supabaseModule as unknown as { __mock?: SupabaseMockHandle }).__mock
     if (testMock) {
@@ -209,11 +225,15 @@ describe('protected routing', () => {
 
     render(
       <MemoryRouter initialEntries={['/nope']}>
-        <Provider>
-          <DialogProvider>
-            <Routes />
-          </DialogProvider>
-        </Provider>
+        <Theme>
+          <Provider>
+            <Toasts>
+              <DialogProvider>
+                <Routes />
+              </DialogProvider>
+            </Toasts>
+          </Provider>
+        </Theme>
       </MemoryRouter>,
     )
 

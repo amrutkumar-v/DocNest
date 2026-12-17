@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import { RedirectIfAuthenticated } from '@/components/auth/RedirectIfAuthenticated'
@@ -7,12 +8,14 @@ import { AppShell } from '@/components/layout/AppShell'
 import { AuthProvider } from '@/context/AuthProvider'
 import { ThemeProvider } from '@/context/ThemeProvider'
 import { ToastProvider } from '@/context/ToastProvider'
-import Categories from '@/pages/Categories'
 import Dashboard from '@/pages/Dashboard'
-import Documents from '@/pages/Documents'
 import Login from '@/pages/Login'
-import NotFound from '@/pages/NotFound'
-import Settings from '@/pages/Settings'
+
+// Secondary routes are split into their own chunks.
+const Documents = lazy(() => import('@/pages/Documents'))
+const Categories = lazy(() => import('@/pages/Categories'))
+const Settings = lazy(() => import('@/pages/Settings'))
+const NotFound = lazy(() => import('@/pages/NotFound'))
 
 /**
  * Route table.

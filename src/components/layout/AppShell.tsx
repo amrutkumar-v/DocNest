@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
 import { MobileHeader } from '@/components/layout/MobileHeader'
@@ -32,7 +33,15 @@ export function AppShell() {
         >
           {/* Remounting on pathname change gives each page a soft entrance. */}
           <div key={pathname} className="animate-enter">
-            <Outlet />
+            <Suspense
+              fallback={
+                <p role="status" className="py-16 text-center text-sm text-muted-foreground">
+                  Loading…
+                </p>
+              }
+            >
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

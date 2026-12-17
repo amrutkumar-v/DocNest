@@ -1,4 +1,5 @@
-import { Clock, LogOut, Monitor, Moon, ShieldCheck, Sun, type LucideIcon } from 'lucide-react'
+import { LogOut, Monitor, Moon, ShieldCheck, Sun, type LucideIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 import { GoogleMark } from '@/components/auth/GoogleMark'
 import { UserAvatar } from '@/components/auth/UserAvatar'
@@ -7,25 +8,26 @@ import { SettingsRow } from '@/components/SettingsRow'
 import { SettingsSection } from '@/components/SettingsSection'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/hooks/useAuth'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useTheme } from '@/hooks/useTheme'
+import { useToast } from '@/hooks/useToast'
 import { APP_NAME, APP_TAGLINE, APP_VERSION } from '@/lib/constants'
 import type { ThemePreference } from '@/context/theme-context'
 import { SettingsSectionIcons } from '@/lib/icons'
 import { getUserDisplayName, getUserEmail, getUserProviderLabel } from '@/lib/user'
+import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  getNotificationPreferences,
+  REMINDER_SCHEDULES,
+  saveNotificationPreferences,
+  scheduleIdFor,
+  type NotificationPreferences,
+} from '@/lib/notifications'
+import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
-
-/** Read-only value used where a setting exists but its feature does not yet. */
-function Unavailable({ icon: Icon, children }: { icon: LucideIcon; children: string }) {
-  return (
-    <span className="flex items-center gap-2 text-sm text-subtle-foreground">
-      <Icon aria-hidden="true" className="size-4 shrink-0" />
-      {children}
-    </span>
-  )
-}
 
 /** Read-only value drawn from the authenticated session. */
 function ReadOnlyValue({ children }: { children: string }) {
@@ -78,6 +80,108 @@ function ThemePicker() {
         )
       })}
     </div>
+  )
+}
+
+/** Expiry-reminder email settings, stored per user in Supabase. */
+function NotificationSettings() {
+  const { user } = useAuth()
+  const { notify } = useToast()
+  const userId = user?.id
+
+  const [prefs, setPrefs] = useState<NotificationPreferences | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (!userId || !supabase) return
+    let cancelled = false
+    getNotificationPreferences(supabase, userId)
+      .then((value) => {
+        if (!cancelled) setPrefs(value)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadError(true)
+          setPrefs(DEFAULT_NOTIFICATION_PREFERENCES)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [userId])
+
+  async function save(next: NotificationPreferences) {
+    if (!userId || !supabase || !prefs) return
+    const previous = prefs
+    setPrefs(next)
+    setSaving(true)
+    try {
+      setPrefs(await saveNotificationPreferences(supabase, userId, next))
+      setLoadError(false)
+    } catch {
+      setPrefs(previous)
+      notify({
+        tone: 'error',
+        title: 'Could not save reminder settings',
+        description: 'Check your connection and try again.',
+      })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const busy = prefs === null || saving
+  const enabled = prefs?.reminders_enabled ?? false
+
+  return (
+    <SettingsSection
+      icon={SettingsSectionIcons.notifications}
+      title="Notifications"
+      description="Stay ahead of documents that are about to expire."
+    >
+      <SettingsRow
+        label="Expiry reminders"
+        description={`Email reminders sent to ${getUserEmail(user) ?? 'your sign-in address'}.`}
+        control={
+          <Switch
+            label="Expiry reminders"
+            checked={enabled}
+            disabled={busy}
+            onCheckedChange={(checked) =>
+              prefs && void save({ ...prefs, reminders_enabled: checked })
+            }
+          />
+        }
+      />
+      <SettingsRow
+        label="Reminder schedule"
+        description="How far ahead of each expiry date you are reminded."
+        control={
+          <Select
+            aria-label="Reminder schedule"
+            className="w-60 max-w-full"
+            value={scheduleIdFor(prefs?.remind_days ?? DEFAULT_NOTIFICATION_PREFERENCES.remind_days)}
+            disabled={busy || !enabled}
+            onChange={(event) => {
+              const schedule = REMINDER_SCHEDULES.find((s) => s.id === event.target.value)
+              if (schedule && prefs) void save({ ...prefs, remind_days: [...schedule.days] })
+            }}
+          >
+            {REMINDER_SCHEDULES.map((schedule) => (
+              <option key={schedule.id} value={schedule.id}>
+                {schedule.label}
+              </option>
+            ))}
+          </Select>
+        }
+      />
+      {loadError ? (
+        <div className="px-5 pb-4">
+          <InlineAlert>Your saved reminder settings could not be loaded. Showing defaults.</InlineAlert>
+        </div>
+      ) : null}
+    </SettingsSection>
   )
 }
 
@@ -172,44 +276,25 @@ export default function Settings() {
         <SettingsSection
           icon={SettingsSectionIcons.security}
           title="Security"
-          description="Extra protection for a vault that holds sensitive documents."
-          badge="Planned"
+          description="Your files are private to your account and served only through short-lived links."
         >
           <SettingsRow
-            label="App Lock"
-            description="Require a PIN or biometric unlock each time DocNest opens."
-            control={<Switch label="App Lock" description="Not available yet" disabled />}
-          />
-          <SettingsRow
-            label="Session management"
-            description="Review and sign out of active sessions on your other devices."
-            control={<Unavailable icon={ShieldCheck}>Not available yet</Unavailable>}
+            label="Active sessions"
+            description="Ends your DocNest sessions on every device, including this one."
+            control={
+              <Button
+                variant="secondary"
+                onClick={() => void signOut('global')}
+                disabled={isSigningOut}
+              >
+                <ShieldCheck aria-hidden="true" />
+                End all sessions
+              </Button>
+            }
           />
         </SettingsSection>
 
-        <SettingsSection
-          icon={SettingsSectionIcons.notifications}
-          title="Notifications"
-          description="Stay ahead of documents that are about to expire."
-          badge="Planned"
-        >
-          <SettingsRow
-            label="Expiry reminders"
-            description="Get a heads-up before a document's expiry date."
-            control={
-              <Switch
-                label="Expiry reminders"
-                description="Not available yet"
-                disabled
-              />
-            }
-          />
-          <SettingsRow
-            label="Reminder preferences"
-            description="Choose how far in advance you want to be reminded."
-            control={<Unavailable icon={Clock}>Not configured</Unavailable>}
-          />
-        </SettingsSection>
+        <NotificationSettings />
 
         <SettingsSection
           icon={SettingsSectionIcons.about}
