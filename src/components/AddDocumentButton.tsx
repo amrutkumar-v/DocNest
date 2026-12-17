@@ -19,7 +19,8 @@ export function AddDocumentButton({ label = 'Add document', ...props }: AddDocum
   return (
     <Button variant="primary" onClick={openAddDocumentDialog} {...props}>
       <Plus aria-hidden="true" />
-      {label}
+      {/* Icon-only buttons keep the label for assistive tech only. */}
+      {props.size === 'icon' ? <span className="sr-only">{label}</span> : label}
     </Button>
   )
 }

@@ -72,3 +72,18 @@ describe('updateDocument', () => {
     expect(update).toHaveBeenLastCalledWith({ expires_at: null })
   })
 })
+
+describe('getExpiryLabel', () => {
+  it('counts whole calendar days, independent of the time of day', async () => {
+    const { getExpiryLabel } = await import('@/lib/documents')
+    const at = (days: number, hour: number) => {
+      const d = new Date()
+      d.setDate(d.getDate() + days)
+      d.setHours(hour, 59, 59, 0)
+      return d.toISOString()
+    }
+    expect(getExpiryLabel(at(5, 23))).toBe('Expires in 5 days')
+    expect(getExpiryLabel(at(1, 0))).toBe('Expires tomorrow')
+    expect(getExpiryLabel(at(-2, 23))).toBe('Expired 2 days ago')
+  })
+})

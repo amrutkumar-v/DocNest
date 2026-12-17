@@ -89,7 +89,12 @@ export function getExpiryStatus(expiresAt: string | null): ExpiryStatus {
 export function getExpiryLabel(expiresAt: string | null): string {
   if (!expiresAt) return 'No expiry date'
 
-  const diffDays = Math.ceil((new Date(expiresAt).getTime() - Date.now()) / (24 * 60 * 60 * 1000))
+  // Whole calendar days in local time, so "Expires in 5 days" matches the date
+  // the user picked regardless of the time of day.
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  const diffDays = Math.round(
+    (startOfDay(new Date(expiresAt)) - startOfDay(new Date())) / (24 * 60 * 60 * 1000),
+  )
 
   if (diffDays < 0) {
     const days = Math.abs(diffDays)
