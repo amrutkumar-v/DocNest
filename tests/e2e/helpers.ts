@@ -19,16 +19,17 @@ export function watch(page: Page, problems: string[]) {
 }
 
 export const test = base.extend<Fixtures>({
-  user: async ({}, use) => {
+  // oxlint-disable-next-line no-empty-pattern -- Playwright requires the pattern
+  user: async ({}, provide) => {
     const user = await createUser('e2e')
-    await use(user)
+    await provide(user)
     await removeUser(user)
   },
   // Every test fails on a script error or a blocked resource, asked for or not.
-  problems: [async ({ page }, use) => {
+  problems: [async ({ page }, provide) => {
     const problems: string[] = []
     watch(page, problems)
-    await use(problems)
+    await provide(problems)
     expect(problems).toEqual([])
   }, { auto: true }],
 })
