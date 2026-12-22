@@ -1,5 +1,95 @@
-# Only the settings this project depends on. Run `supabase link` to fill in the rest.
+# DocNest Supabase configuration.
+#
+# Drives the local stack (`npm run db:start`). Hosted settings are changed in the
+# Supabase dashboard; nothing here is pushed automatically.
+#
+# Ports are offset from the CLI defaults so DocNest can run next to another
+# local Supabase project.
+project_id = "docnest"
 
+[api]
+enabled = true
+port = 46321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 46322
+shadow_port = 46320
+major_version = 17
+
+[realtime]
+enabled = false
+
+[studio]
+enabled = false
+
+[analytics]
+enabled = false
+
+[local_smtp]
+enabled = true
+port = 46324
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[storage.image_transformation]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/**", "http://localhost:4173/**"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+enable_anonymous_sign_ins = false
+minimum_password_length = 10
+password_requirements = "letters_digits"
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+double_confirm_changes = true
+secure_password_change = true
+max_frequency = "1s"
+otp_expiry = 3600
+
+[auth.rate_limit]
+email_sent = 1000
+sign_in_sign_ups = 1000
+token_verifications = 1000
+token_refresh = 1000
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[edge_runtime]
+enabled = true
+policy = "per_worker"
+
+# Each function below authenticates its own callers, so the platform JWT check
+# is off: `share` serves people without an account, `jarvis-api` uses DocNest
+# access tokens, and `expiry-reminders` is called by pg_cron with a secret.
 [functions.expiry-reminders]
-# Called by pg_cron with a shared secret (x-cron-secret), not a user JWT.
 verify_jwt = false
+
+[functions.share]
+verify_jwt = false
+
+[functions.jarvis-api]
+verify_jwt = false
+
+# Verifies the caller's own session with Supabase Auth before doing anything.
+[functions.delete-account]
+verify_jwt = false
+
+[auth.sms]
+enable_signup = false
+# With this off, Auth also stops hiding whether an email address is registered.
+enable_confirmations = true

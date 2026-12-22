@@ -33,3 +33,12 @@ dist-ssr
 .vercel
 .supabase
 coverage
+
+# Supabase CLI local state, local function secrets and test output
+supabase/.temp
+supabase/.branches
+supabase/functions/.env
+test-results
+playwright-report
+public/ocr
+public/pdfjs
