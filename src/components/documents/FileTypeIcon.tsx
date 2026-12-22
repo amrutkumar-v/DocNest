@@ -1,10 +1,9 @@
 import { FileImage, FileText } from 'lucide-react'
 
-import type { Document } from '@/lib/documents'
 import { cn } from '@/lib/utils'
 
 /** Icon tile standing in for a file thumbnail, tinted by file type. */
-export function FileTypeIcon({ document, className }: { document: Document; className?: string }) {
+export function FileTypeIcon({ document, className }: { document: { mime_type: string }; className?: string }) {
   const isImage = document.mime_type.startsWith('image/')
   const Icon = isImage ? FileImage : FileText
 

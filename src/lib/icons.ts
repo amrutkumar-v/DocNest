@@ -1,17 +1,23 @@
 import {
   Bell,
+  Bot,
   Car,
   ContactRound,
   FileText,
   FolderOpen,
   GraduationCap,
+  HardDrive,
   HeartPulse,
+  History,
   Info,
   Layers,
   LayoutDashboard,
+  Link2,
+  ScanText,
   Settings,
   Shapes,
   ShieldCheck,
+  Trash2,
   Wallet,
   type LucideIcon,
 } from 'lucide-react'
@@ -22,6 +28,10 @@ export const NAV_ICONS: Record<NavItem['icon'], LucideIcon> = {
   dashboard: LayoutDashboard,
   documents: FolderOpen,
   categories: Layers,
+  reminders: Bell,
+  shared: Link2,
+  activity: History,
+  trash: Trash2,
   settings: Settings,
 }
 
@@ -58,5 +68,8 @@ export const SettingsSectionIcons = {
   security: ShieldCheck,
   notifications: Bell,
   appearance: Shapes,
+  reading: ScanText,
+  assistant: Bot,
+  data: HardDrive,
   about: Info,
 } as const

@@ -4,10 +4,11 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AppRoutes } from '@/App'
-import { AddDocumentDialogProvider } from '@/components/AddDocumentDialogProvider'
 import { ThemeProvider } from '@/context/ThemeProvider'
 import { ToastProvider } from '@/context/ToastProvider'
 import { AuthProvider } from '@/context/AuthProvider'
+import { DataProvider } from '@/context/DataProvider'
+import { UploadProvider } from '@/context/UploadProvider'
 import { createMockSession, type SupabaseMockHandle } from '@/test/supabase-mock'
 
 vi.mock('@/lib/supabase', async () => {
@@ -32,11 +33,13 @@ function renderApp(initialPath: string) {
     <MemoryRouter initialEntries={[initialPath]}>
       <ThemeProvider>
         <AuthProvider>
-          <ToastProvider>
-            <AddDocumentDialogProvider>
-              <AppRoutes />
-            </AddDocumentDialogProvider>
-          </ToastProvider>
+          <DataProvider>
+            <ToastProvider>
+              <UploadProvider>
+                <AppRoutes />
+              </UploadProvider>
+            </ToastProvider>
+          </DataProvider>
         </AuthProvider>
       </ThemeProvider>
     </MemoryRouter>,
@@ -69,7 +72,7 @@ describe('protected routing', () => {
     expect(await screen.findByRole('button', { name: /continue with google/i })).toBeInTheDocument()
   })
 
-  it.each(['/documents', '/categories', '/settings'])(
+  it.each(['/documents', '/documents/some-id', '/reminders', '/categories', '/shared', '/activity', '/trash', '/settings', '/reset-password'])(
     'guards the %s route',
     async (path) => {
       renderApp(path)
@@ -170,9 +173,8 @@ describe('protected routing', () => {
 
     const { AuthProvider: Provider } = await import('@/context/AuthProvider')
     const { AppRoutes: Routes } = await import('@/App')
-    const { AddDocumentDialogProvider: DialogProvider } = await import(
-      '@/components/AddDocumentDialogProvider'
-    )
+    const { DataProvider: Data } = await import('@/context/DataProvider')
+    const { UploadProvider: Uploads } = await import('@/context/UploadProvider')
     const { ThemeProvider: Theme } = await import('@/context/ThemeProvider')
     const { ToastProvider: Toasts } = await import('@/context/ToastProvider')
 
@@ -180,11 +182,13 @@ describe('protected routing', () => {
       <MemoryRouter initialEntries={['/dashboard']}>
         <Theme>
           <Provider>
-            <Toasts>
-              <DialogProvider>
-                <Routes />
-              </DialogProvider>
-            </Toasts>
+            <Data>
+              <Toasts>
+                <Uploads>
+                  <Routes />
+                </Uploads>
+              </Toasts>
+            </Data>
           </Provider>
         </Theme>
       </MemoryRouter>,
@@ -211,9 +215,8 @@ describe('protected routing', () => {
 
     const { AuthProvider: Provider } = await import('@/context/AuthProvider')
     const { AppRoutes: Routes } = await import('@/App')
-    const { AddDocumentDialogProvider: DialogProvider } = await import(
-      '@/components/AddDocumentDialogProvider'
-    )
+    const { DataProvider: Data } = await import('@/context/DataProvider')
+    const { UploadProvider: Uploads } = await import('@/context/UploadProvider')
     const { ThemeProvider: Theme } = await import('@/context/ThemeProvider')
     const { ToastProvider: Toasts } = await import('@/context/ToastProvider')
     const supabaseModule = await import('@/lib/supabase')
@@ -227,11 +230,13 @@ describe('protected routing', () => {
       <MemoryRouter initialEntries={['/nope']}>
         <Theme>
           <Provider>
-            <Toasts>
-              <DialogProvider>
-                <Routes />
-              </DialogProvider>
-            </Toasts>
+            <Data>
+              <Toasts>
+                <Uploads>
+                  <Routes />
+                </Uploads>
+              </Toasts>
+            </Data>
           </Provider>
         </Theme>
       </MemoryRouter>,

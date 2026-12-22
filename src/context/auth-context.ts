@@ -12,6 +12,8 @@ export type AuthContextValue = {
   user: User | null
   /** The current Supabase session, or `null` when signed out. */
   session: Session | null
+  /** The account has a second factor that this session has not confirmed yet. */
+  mfaRequired: boolean
   /** `true` until the initial session has been resolved. */
   isLoading: boolean
   /** `true` while a Google sign-in is being started. */
@@ -26,6 +28,8 @@ export type AuthContextValue = {
   error: string | null
   clearError: () => void
   signInWithGoogle: () => Promise<void>
+  /** Re-reads the account, e.g. after its second factor changed. */
+  refreshUser: () => Promise<void>
   /** `global` also revokes the session on every other device. */
   signOut: (scope?: 'local' | 'global') => Promise<void>
 }

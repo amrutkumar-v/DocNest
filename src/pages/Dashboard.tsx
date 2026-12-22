@@ -1,227 +1,133 @@
-import { ArrowRight, CalendarClock, FileText, FolderOpen, Layers } from 'lucide-react'
+import { ArrowRight, CalendarClock, FileText, FolderOpen, HardDrive, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { AddDocumentButton } from '@/components/AddDocumentButton'
-import { EmptyState } from '@/components/EmptyState'
+import { isOverdue, ReminderList } from '@/components/document/ReminderList'
 import { ExpiryBadge } from '@/components/documents/ExpiryBadge'
 import { FileTypeIcon } from '@/components/documents/FileTypeIcon'
-import { StatCard } from '@/components/StatCard'
+import { EmptyState } from '@/components/EmptyState'
+import { ErrorState } from '@/components/ErrorState'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { StatCard } from '@/components/StatCard'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { DocumentRowSkeleton, LoadingLabel, StatCardSkeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/hooks/useAuth'
-import { useDocuments } from '@/hooks/useDocuments'
 import { usePageTitle } from '@/hooks/usePageTitle'
-import { getExpiryStatus, type Document } from '@/lib/documents'
+import { useDocumentList, useReminders, useStorageUsage, useVaultStats } from '@/hooks/useVault'
+import { EXPIRY_WARNING_DAYS } from '@/lib/documents'
 import { getDashboardGreeting } from '@/lib/greeting'
 import { ExpiryEmptyIcon } from '@/lib/icons'
 import { getUserFirstName } from '@/lib/user'
-import { formatBytes, formatDate } from '@/lib/utils'
+import { formatBytes, formatDate, pluralize } from '@/lib/utils'
 
-/** Documents inside the 30-day expiry window, soonest first. */
-const EXPIRY_WINDOW_DAYS = 30
-
-function needsAttention(document: Document) {
-  const status = getExpiryStatus(document.expires_at)
-  return status === 'expiring-soon' || status === 'expired'
+function Panel({ title, to, icon, className, children }: { title: string; to: string; icon?: LucideIcon; className?: string; children: ReactNode }) {
+  const Icon = icon ?? ArrowRight
+  return (
+    <Card className={className}>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <Button asChild variant="ghost" size="sm" className="-my-1.5 -mr-2">
+          <Link to={to}>View all<span className="sr-only"> {title.toLowerCase()}</span><Icon aria-hidden="true" /></Link>
+        </Button>
+      </CardHeader>
+      <div className="border-t border-border">{children}</div>
+    </Card>
+  )
 }
 
-function expiryTimestamp(document: Document) {
-  return document.expires_at ? new Date(document.expires_at).getTime() : Number.POSITIVE_INFINITY
-}
-
-/**
- * Dashboard: what is stored, what needs attention, and how to add more.
- */
+/** What is stored, what needs attention, and how to add more. */
 export default function Dashboard() {
   usePageTitle()
-
   const { user } = useAuth()
-  const { items, loading } = useDocuments()
-
-  const expiringSoon = items
-    .filter(needsAttention)
-    .sort((a, b) => expiryTimestamp(a) - expiryTimestamp(b))
-
-  const thirtyDaysAgo = Date.now() - EXPIRY_WINDOW_DAYS * 24 * 60 * 60 * 1000
-  const recentlyAdded = items.filter(
-    (document) => new Date(document.created_at).getTime() >= thirtyDaysAgo,
-  ).length
-  const categoriesInUse = new Set(items.map((document) => document.category)).size
-  const totalSize = items.reduce((sum, document) => sum + document.file_size, 0)
+  const stats = useVaultStats()
+  const { data: usage } = useStorageUsage()
+  const recent = useDocumentList({ sort: 'newest' }, 6)
+  const expired = useDocumentList({ expiry: 'expired', sort: 'expiry' }, 5)
+  const soon = useDocumentList({ expiry: 'soon', sort: 'expiry' }, 5)
+  const { data: reminders = [] } = useReminders({ status: 'active' })
+  const vault = stats.data
+  const attention = [...(expired.data ?? []), ...(soon.data ?? [])].slice(0, 6)
+  const needing = (vault?.expiring ?? 0) + (vault?.overdue ?? 0)
+  const overdueReminders = reminders.filter((reminder) => isOverdue(reminder)).length
 
   return (
     <div className="space-y-6 lg:space-y-8">
       <PageHeader
         title={getDashboardGreeting(getUserFirstName(user))}
         description="Your important documents, all in one place."
-        actions={<AddDocumentButton />}
+        actions={<AddDocumentButton className="hidden sm:inline-flex" />}
       />
 
-      <section aria-label="Vault overview" className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
-        {loading ? (
-          <>
-            <StatCardSkeleton />
-            <StatCardSkeleton />
-            <StatCardSkeleton />
-            <StatCardSkeleton />
-          </>
-        ) : (
-          <>
-            <StatCard
-              label="Documents"
-              value={items.length}
-              icon={FolderOpen}
-              hint={items.length === 1 ? 'One file in your vault.' : `${items.length} files in your vault.`}
-            />
-            <StatCard
-              label="Needs attention"
-              value={expiringSoon.length}
-              icon={CalendarClock}
-              tone={expiringSoon.length > 0 ? 'warning' : 'neutral'}
-              hint={
-                expiringSoon.length === 0
-                  ? 'Nothing expires in the next 30 days.'
-                  : 'Expiring soon or already expired.'
-              }
-            />
-            <StatCard
-              label="Categories"
-              value={categoriesInUse}
-              icon={Layers}
-              hint={
-                categoriesInUse === 0
-                  ? 'Start filing documents into categories.'
-                  : 'Categories currently in use.'
-              }
-            />
-            <StatCard
-              label="Added this month"
-              value={recentlyAdded}
-              icon={FileText}
-              hint={items.length === 0 ? 'Nothing added yet.' : `Of ${items.length} total.`}
-            />
-          </>
-        )}
-      </section>
-
-      <div className="grid gap-4 lg:grid-cols-5 lg:gap-5">
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>Recent documents</CardTitle>
-            {items.length > 5 ? (
-              <Button asChild variant="ghost" size="sm">
-                <Link to="/documents">
-                  View all
-                  <ArrowRight aria-hidden="true" />
-                </Link>
-              </Button>
-            ) : null}
-          </CardHeader>
-
-          <CardContent className="p-0">
-            {loading ? (
-              <>
-                <LoadingLabel>Loading your recent documents</LoadingLabel>
-                <div className="divide-y divide-border">
-                  {Array.from({ length: 4 }, (_, index) => (
-                    <DocumentRowSkeleton key={index} />
-                  ))}
-                </div>
-              </>
-            ) : items.length === 0 ? (
-              <EmptyState
-                icon={FileText}
-                title="No documents yet"
-                description="Add your first document and it will appear here, newest first."
-                action={<AddDocumentButton label="Add your first document" />}
-                compact
-                className="border-t border-border"
+      {stats.isError ? (
+        <ErrorState title="Your vault could not be loaded" description="Check your connection and try again. Nothing in it has changed." onRetry={() => void stats.refetch()} />
+      ) : (
+        <section aria-label="Vault overview" className="grid grid-cols-2 gap-3 lg:gap-4 xl:grid-cols-4">
+          {!vault ? Array.from({ length: 4 }, (_, index) => <StatCardSkeleton key={index} />) : (
+            <>
+              <StatCard label="Documents" value={vault.documents} icon={FolderOpen} hint={vault.added_30d ? `${vault.added_30d} added in the last 30 days.` : 'Nothing added in the last 30 days.'} />
+              <StatCard
+                label="Needs attention" value={needing} icon={CalendarClock} tone={needing ? 'warning' : 'neutral'}
+                hint={needing ? `${vault.overdue} expired, ${vault.expiring} within ${EXPIRY_WARNING_DAYS} days.` : `Nothing expires within ${EXPIRY_WARNING_DAYS} days.`}
               />
-            ) : (
-              <ul className="divide-y divide-border">
-                {items.slice(0, 5).map((document) => (
-                  <li
-                    key={document.id}
-                    className="flex items-center gap-3 px-5 py-3.5 transition-colors duration-[140ms] hover:bg-surface-hover"
-                  >
-                    <FileTypeIcon document={document} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-foreground" title={document.title}>
-                        {document.title}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                        {document.category} · {formatBytes(document.file_size)}
-                      </p>
-                    </div>
-                    <span className="hidden shrink-0 text-xs text-subtle-foreground sm:inline">
-                      {formatDate(document.created_at)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
+              <StatCard
+                label="Reminders" value={reminders.length} icon={ExpiryEmptyIcon} tone={overdueReminders ? 'warning' : 'neutral'}
+                hint={overdueReminders ? `${overdueReminders} overdue.` : reminders.length ? 'All on schedule.' : 'None set.'}
+              />
+              <StatCard label="Storage" value={formatBytes(usage?.used ?? 0)} icon={HardDrive} hint={usage ? `Of ${formatBytes(usage.quota)}, versions included.` : undefined} />
+            </>
+          )}
+        </section>
+      )}
 
-          {!loading && items.length > 0 ? (
-            <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-3 text-xs text-subtle-foreground">
-              <span>{formatBytes(totalSize)} stored</span>
-              <Button asChild variant="ghost" size="sm">
-                <Link to="/documents">
-                  Open vault
-                  <ArrowRight aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
-          ) : null}
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Needs attention</CardTitle>
-            <span className="text-xs text-subtle-foreground">Next {EXPIRY_WINDOW_DAYS} days</span>
-          </CardHeader>
-
-          <CardContent className="p-0">
-            {loading ? (
-              <div className="divide-y divide-border">
-                {Array.from({ length: 3 }, (_, index) => (
-                  <div key={index} className="px-5 py-3.5">
-                    <div className="skeleton h-3.5 w-2/3" />
-                    <div className="skeleton mt-2 h-3 w-1/3" />
+      <div className="grid items-start gap-4 lg:grid-cols-5 lg:gap-5">
+        <Panel title="Recent documents" to="/documents" className="min-w-0 lg:col-span-3">
+          {recent.isPending ? (
+            <div className="divide-y divide-border"><LoadingLabel>Loading your recent documents</LoadingLabel>{Array.from({ length: 4 }, (_, index) => <DocumentRowSkeleton key={index} />)}</div>
+          ) : !recent.data?.length ? (
+            <EmptyState icon={FileText} title="No documents yet" description="Add your first document and it will appear here." action={<AddDocumentButton label="Add your first document" />} compact />
+          ) : (
+            <ul className="divide-y divide-border">
+              {recent.data.map((document) => (
+                <li key={document.id} className="relative flex items-center gap-3 px-5 py-3 transition-colors duration-[140ms] hover:bg-surface-hover">
+                  <FileTypeIcon document={document} />
+                  <div className="min-w-0 flex-1">
+                    <Link to={`/documents/${document.id}`} title={document.title} className="block truncate text-sm font-medium after:absolute after:inset-0">{document.title}</Link>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{document.category} · {formatBytes(document.file_size)}</p>
                   </div>
-                ))}
-              </div>
-            ) : expiringSoon.length === 0 ? (
+                  <span className="hidden shrink-0 text-xs text-subtle-foreground sm:inline">{formatDate(document.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {vault?.unread_text ? (
+            <p className="border-t border-border px-5 py-3 text-xs text-muted-foreground">
+              {pluralize(vault.unread_text, 'document')} not read yet, so {vault.unread_text === 1 ? 'its' : 'their'} contents are not searchable. Open one and choose Insights.
+            </p>
+          ) : null}
+        </Panel>
+
+        <div className="min-w-0 space-y-4 lg:col-span-2 lg:space-y-5">
+          <Panel title="Expiring" to="/reminders">
+            {expired.isPending || soon.isPending ? <><DocumentRowSkeleton /><DocumentRowSkeleton /></> : !attention.length ? (
               <EmptyState
-                icon={ExpiryEmptyIcon}
-                title={items.length === 0 ? 'Nothing to track yet' : 'Nothing expiring soon'}
-                description={
-                  items.length === 0
-                    ? 'Give a document an expiry date and DocNest will keep an eye on it for you.'
-                    : 'Every document in your vault is valid for more than 30 days.'
-                }
-                compact
-                className="border-t border-border"
+                icon={ExpiryEmptyIcon} compact title={vault?.documents ? 'Nothing expiring soon' : 'Nothing to track yet'}
+                description={vault?.documents ? `No document runs out within ${EXPIRY_WARNING_DAYS} days.` : 'Give a document an expiry date and DocNest keeps an eye on it.'}
               />
             ) : (
               <ul className="divide-y divide-border">
-                {expiringSoon.slice(0, 5).map((document) => (
-                  <li key={document.id} className="px-5 py-3.5">
-                    <p className="truncate text-sm font-medium text-foreground" title={document.title}>
-                      {document.title}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                      <ExpiryBadge expiresAt={document.expires_at} />
-                      <span className="text-xs text-subtle-foreground">{document.category}</span>
-                    </div>
+                {attention.map((document) => (
+                  <li key={document.id} className="relative px-5 py-3 hover:bg-surface-hover">
+                    <Link to={`/documents/${document.id}`} title={document.title} className="block truncate text-sm font-medium after:absolute after:inset-0">{document.title}</Link>
+                    <div className="mt-1.5"><ExpiryBadge expiresAt={document.expires_at} /></div>
                   </li>
                 ))}
               </ul>
             )}
-          </CardContent>
-        </Card>
+          </Panel>
+          {reminders.length ? <Panel title="Next reminders" to="/reminders"><ReminderList reminders={reminders.slice(0, 4)} /></Panel> : null}
+        </div>
       </div>
     </div>
   )

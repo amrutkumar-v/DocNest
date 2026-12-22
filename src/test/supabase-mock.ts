@@ -51,6 +51,8 @@ export type SupabaseMockHandle = {
 
 export type SupabaseMockModule = {
   supabase: unknown
+  supabaseUrl: string
+  supabaseAnonKey: string
   isSupabaseConfigured: boolean
   missingSupabaseEnvVars: readonly string[]
   /** Test-only handle, not part of the real module's surface. */
@@ -64,7 +66,7 @@ export type SupabaseMockModule = {
 function createQueryStub() {
   const result = { data: [] as unknown[], error: null }
   const builder: Record<string, unknown> = {}
-  for (const method of ['select', 'insert', 'update', 'upsert', 'delete', 'eq', 'in', 'order', 'not', 'gte', 'lte']) {
+  for (const method of ['select', 'insert', 'update', 'upsert', 'delete', 'eq', 'neq', 'in', 'is', 'or', 'like', 'ilike', 'contains', 'order', 'range', 'limit', 'not', 'gt', 'gte', 'lt', 'lte']) {
     builder[method] = () => builder
   }
   builder.single = async () => ({ data: null, error: null })
@@ -80,6 +82,13 @@ const storageStub = {
     remove: async () => ({ data: null, error: null }),
     createSignedUrl: async () => ({ data: { signedUrl: 'https://example.test/signed' }, error: null }),
   }),
+}
+
+/** Account calls the app makes in passing; all succeed and change nothing. */
+const accountStub = {
+  getUser: async () => ({ data: { user: null }, error: null }),
+  refreshSession: async () => ({ data: { session: null }, error: null }),
+  mfa: { listFactors: async () => ({ data: { all: [], totp: [] }, error: null }) },
 }
 
 /** Builds the object returned by `vi.mock('@/lib/supabase', …)`. */
@@ -183,7 +192,9 @@ export function createSupabaseModuleMock(options?: { configured?: boolean }): Su
   }
 
   return {
-    supabase: configured ? { auth, from: createQueryStub, storage: storageStub } : null,
+    supabase: configured ? { auth: { ...accountStub, ...auth }, from: createQueryStub, rpc: createQueryStub, storage: storageStub } : null,
+    supabaseUrl: 'https://project.example.test',
+    supabaseAnonKey: 'test-anon-key',
     isSupabaseConfigured: configured,
     missingSupabaseEnvVars: configured ? [] : ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY'],
     __mock: handle,

@@ -14,6 +14,8 @@ export type OAuthCallbackError = {
   code: string | null
   /** Raw provider description. Never shown to users. */
   description: string | null
+  /** Supabase's own code, e.g. `otp_expired` for a used email link. */
+  reason?: string | null
 }
 
 /**
@@ -44,12 +46,16 @@ export const oauthCallbackError: OAuthCallbackError | null = (() => {
 
   if (!code && !description) return null
 
-  return { code, description }
+  return { code, description, reason: params.get('error_code') }
 })()
 
 /** Human-readable message for a captured OAuth callback error. */
 export function describeOAuthCallbackError(error: OAuthCallbackError | null): string | null {
   if (!error) return null
+
+  if (error.reason === 'otp_expired') {
+    return 'That link has expired or was already used. Request a new one below.'
+  }
 
   switch (error.code) {
     case 'access_denied':

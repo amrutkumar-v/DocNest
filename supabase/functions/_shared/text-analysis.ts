@@ -115,11 +115,11 @@ const MONTH_PATTERN =
   '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
 
 const KIND_PATTERNS: [DateKind, RegExp][] = [
-  ['expiry', /expir\w*|valid\s*(?:un)?till?|valid\s*(?:to|thru|through|upto|up\s*to)|not\s*valid\s*after|(?:good|coverage|cover|policy)\s*(?:thru|through|until|ends?)|end\s*date|period\s*(?:to|ends?)|\bexp\b/gi],
-  ['renewal', /renew\w*|next\s*(?:service|inspection|test)/gi],
+  ['expiry', /expir\w*|valid\s*(?:un)?till?|valid\s*(?:to|thru|through|upto|up\s*to)|not\s*valid\s*after|paid\s*(?:up\s*to|until|till)|(?:good|coverage|cover|policy)\s*(?:thru|through|until|ends?)|end\s*date|period\s*to|\bends?(?:\s*on)?\b|\bexp\b/gi],
+  ['renewal', /renew\w*|next\s*(?:service|inspection|test)(?:\s*(?:is\s*)?due)?/gi],
   ['due', /\bdue\b|payable\s*by|pay\s*by|deadline|last\s*date/gi],
   ['birth', /birth|\bd\.?o\.?b\b|\bborn\b/gi],
-  ['issue', /issue\w*|\bdated?\b|start\w*|commenc\w*|effective|valid\s*from|\bfrom\b|registered|registration\s*date|invoice\s*date/gi],
+  ['issue', /issue\w*|(?<!\b(?:end|expir\w*|renew\w*|due|birth|last|maturity)\s*)\bdated?\b|start\w*|commenc\w*|effective|valid\s*from|\bfrom\b|registered|registration\s*date|invoice\s*date/gi],
 ]
 
 function isoDate(year: number, month: number, day: number): string | null {
@@ -165,7 +165,8 @@ function findDates(text: string, dayFirst: boolean): RawMatch[] {
   scan(String.raw`(?<![\d/.-])(0[1-9]|1[0-2])\s*/\s*(20\d{2})(?![\d/])`, (m) =>
     add(m, isoDate(+m[2], +m[1], lastDay(+m[2], +m[1])), { precise: false }),
   )
-  scan(String.raw`\b${MONTH_PATTERN}\.?\s+(20\d{2})(?!\d)`, (m) =>
+  // Not after a number: "45 March 2027" is a misprint, not the month of March.
+  scan(String.raw`(?<!\d(?:st|nd|rd|th)?[\s\-/.,]*)\b${MONTH_PATTERN}\.?\s+(20\d{2})(?!\d)`, (m) =>
     add(m, isoDate(+m[2], monthIndex(m[1]), lastDay(+m[2], monthIndex(m[1]))), { precise: false }),
   )
   return found.sort((a, b) => a.index - b.index)
@@ -186,7 +187,8 @@ function inferDayFirst(text: string, fallback: boolean): { dayFirst: boolean; ce
 
 function contextKind(text: string, index: number, raw: string): { kind: DateKind; near: boolean } {
   const before = text.slice(Math.max(0, index - 70), index)
-  const after = text.slice(index + raw.length, index + raw.length + 25)
+  // Words after the date count only on the same line.
+  const after = text.slice(index + raw.length, index + raw.length + 25).split('\n')[0]
   let best: { kind: DateKind; distance: number } | null = null
   for (const [kind, pattern] of KIND_PATTERNS) {
     for (const match of before.matchAll(pattern)) {
@@ -199,6 +201,18 @@ function contextKind(text: string, index: number, raw: string): { kind: DateKind
     if (new RegExp(pattern.source, 'i').test(after)) return { kind, near: false }
   }
   return { kind: 'other', near: false }
+}
+
+const RANGE_JOIN = /^\s*(?:to|until|till|through|thru|[-–—])\s*(?:midnight\s*(?:of|on)?\s*)?$/i
+/** Periods that end something. A statement or salary period does not. */
+const TERM = /(?:policy|insurance|cover(?:age)?|validity|contract|lease|rental|tenancy|warranty|licen[cs]e|permit|subscription|membership|visa)\s*(?:period|term|dates?)|(?:period|term|duration)\s+of\s+(?:the\s+)?(?:insurance|cover(?:age)?|validity|contract|lease|tenancy|agreement|policy|stay)|\bvalid(?:ity)?\b(?:\s*(?:from|period))?/i
+
+/** The second half of "policy period: 1 March 2026 to 28 February 2027". */
+function endsTerm(text: string, match: RawMatch, previous: RawMatch | undefined): boolean {
+  if (!previous) return false
+  const between = text.slice(previous.index + previous.raw.length, match.index)
+  if (!RANGE_JOIN.test(between)) return false
+  return /until|till/i.test(between) || TERM.test(text.slice(Math.max(0, previous.index - 60), previous.index))
 }
 
 const snippetAround = (text: string, index: number, length: number) =>
@@ -236,8 +250,11 @@ export function extractDates(pages: readonly Page[], options: { dayFirst?: boole
   const results: FoundDate[] = []
   for (const page of pages) {
     results.push(...mrzDates(page))
-    for (const match of findDates(page.text, order.dayFirst)) {
-      const { kind, near } = contextKind(page.text, match.index, match.raw)
+    const matches = findDates(page.text, order.dayFirst)
+    for (const [i, match] of matches.entries()) {
+      const { kind, near } = endsTerm(page.text, match, matches[i - 1])
+        ? { kind: 'expiry' as const, near: true }
+        : contextKind(page.text, match.index, match.raw)
       const ambiguous = Boolean(match.ambiguous && !order.certain)
       let confidence = kind === 'other' ? 0.3 : near ? 0.9 : 0.65
       if (ambiguous) confidence -= 0.3
@@ -281,11 +298,11 @@ export type Category = (typeof CATEGORIES)[number]
 /** Phrase → weight. Phrases that settle the question weigh most. */
 const CATEGORY_TERMS: Record<Exclude<Category, 'Other'>, Record<string, number>> = {
   Identity: { passport: 5, 'driving licence': 5, "driver's license": 5, 'driver license': 5, 'identity card': 5, 'national id': 5, aadhaar: 6, 'pan card': 5, 'permanent account number': 5, visa: 3, nationality: 3, 'date of birth': 2, 'place of birth': 3, 'residence permit': 5, 'voter': 4, surname: 2, 'given names': 3 },
-  Vehicle: { 'registration certificate': 4, chassis: 5, 'engine number': 5, 'engine no': 5, odometer: 4, vehicle: 3, 'number plate': 4, 'pollution under control': 5, 'emission test': 4, roadworthy: 4, 'mot test': 5, 'service record': 2, vin: 3, motor: 1 },
+  Vehicle: { 'registration certificate': 4, chassis: 5, 'engine number': 5, 'engine no': 5, odometer: 4, vehicle: 3, 'number plate': 4, 'pollution under control': 5, 'emission test': 4, roadworthy: 4, 'mot test': 5, 'service record': 2, vin: 3, motor: 1, 'road tax': 5, 'registration no': 2 },
   Education: { transcript: 5, university: 3, degree: 3, diploma: 4, semester: 4, 'marks card': 5, gpa: 4, bachelor: 4, 'certificate of completion': 4, examination: 3, student: 3, school: 2, college: 2, course: 2, grade: 2 },
   Finance: { invoice: 5, 'tax return': 5, 'income tax': 5, 'bank statement': 5, 'account number': 3, 'opening balance': 5, 'closing balance': 5, payslip: 5, salary: 3, 'amount due': 4, 'total amount': 3, gst: 3, vat: 3, loan: 4, receipt: 3, ifsc: 4, iban: 4, balance: 2, payment: 2, interest: 1, mortgage: 4 },
   Medical: { prescription: 5, diagnosis: 5, patient: 4, hospital: 3, clinic: 3, dosage: 4, 'blood test': 5, vaccination: 5, laboratory: 3, haemoglobin: 5, hemoglobin: 5, physician: 3, medication: 4, doctor: 2, symptoms: 3, allergy: 3 },
-  Insurance: { 'insurance policy': 6, 'policy number': 5, 'policy no': 5, policyholder: 5, insured: 4, insurer: 5, premium: 4, 'sum insured': 6, coverage: 3, deductible: 4, claim: 2, beneficiary: 3, insurance: 4, underwriter: 4 },
+  Insurance: { 'insurance policy': 6, 'policy number': 5, 'policy no': 5, policyholder: 5, insured: 4, insurer: 5, premium: 4, 'sum insured': 6, coverage: 3, deductible: 4, claim: 2, beneficiary: 3, insurance: 4, underwriter: 4, 'life assured': 6, 'life policy': 5, 'policy term': 4, nominee: 2 },
   Personal: { 'last will': 6, testament: 5, 'power of attorney': 5, 'marriage certificate': 6, 'birth certificate': 6, 'rental agreement': 5, 'lease agreement': 5, tenant: 4, landlord: 4, affidavit: 4, 'dear ': 1, agreement: 1, resume: 3, 'curriculum vitae': 5 },
 }
 
@@ -341,8 +358,10 @@ export function suggestTitle(pages: readonly Page[], fileName: string): { title:
 }
 
 export function titleFromFileName(fileName: string): string {
-  const base = fileName.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim()
-  return (base || 'Untitled document').slice(0, 200)
+  let base = fileName.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim()
+  // Hyphens stand for spaces only where the name has none, and never in dates.
+  if (!base.includes(' ')) base = base.replace(/(?<=\p{L})-+(?=[\p{L}\d])|(?<=\d)-+(?=\p{L})/gu, ' ')
+  return (base.charAt(0).toUpperCase() + base.slice(1) || 'Untitled document').slice(0, 200)
 }
 
 export function suggestTags(pages: readonly Page[], classification: Classification, limit = 5): string[] {

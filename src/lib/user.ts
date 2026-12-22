@@ -65,6 +65,7 @@ export function getUserInitials(user: User | null): string | null {
 
 const PROVIDER_LABELS: Record<string, string> = {
   google: 'Google',
+  email: 'Email and password',
 }
 
 /** Human-readable name of the identity provider that authenticated the user. */

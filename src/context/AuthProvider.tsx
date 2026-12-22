@@ -5,7 +5,9 @@ import {
   type AuthContextValue,
   SUPABASE_UNAVAILABLE_MESSAGE,
 } from '@/context/auth-context'
+import { hasVerifiedFactor, readClaims } from '@/lib/auth'
 import { describeOAuthCallbackError, getAuthRedirectUrl, oauthCallbackError } from '@/lib/oauth-callback'
+import { logAccountEvent } from '@/lib/vault'
 import { isSupabaseConfigured, missingSupabaseEnvVars, supabase } from '@/lib/supabase'
 
 const SIGN_IN_ERROR_MESSAGE = "We couldn't sign you in with Google. Please try again."
@@ -34,11 +36,13 @@ type AuthProviderProps = {
  *  - keep state in sync via a single `onAuthStateChange` listener
  *  - start and finish Google OAuth and sign-out
  *
- * Session and user are never duplicated into local state: the user is derived
- * from the session so the two can never drift apart.
+ * The user is derived from the session so the two can never drift apart. Only a
+ * freshly fetched user (`latestUser`) is kept beside it, because a second factor
+ * added on another device does not show up in the stored session.
  */
 export function AuthProvider({ children }: AuthProviderProps) {
   const [session, setSession] = useState<AuthContextValue['session']>(null)
+  const [latestUser, setLatestUser] = useState<AuthContextValue['user']>(null)
   const [isLoading, setIsLoading] = useState(isSupabaseConfigured)
   const [isSigningIn, setIsSigningIn] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
@@ -100,6 +104,35 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [])
 
   const clearError = useCallback(() => setError(null), [])
+
+  const userId = session?.user.id
+  const refreshUser = useCallback(async () => {
+    if (!supabase) return
+    const { data, error: userError } = await supabase.auth.getUser()
+    if (data.user) setLatestUser(data.user)
+    // Ended from another device: do not keep showing a vault that cannot load.
+    else if (userError?.code === 'session_not_found' || userError?.code === 'user_not_found') {
+      await supabase.auth.signOut({ scope: 'local' })
+    }
+  }, [])
+  useEffect(() => {
+    if (userId) void refreshUser().catch(() => {})
+  }, [userId, refreshUser])
+
+  const user = session ? (latestUser?.id === session.user.id ? latestUser : session.user) : null
+  const claims = useMemo(() => readClaims(session?.access_token), [session?.access_token])
+  const mfaRequired = hasVerifiedFactor(user) && claims.aal !== 'aal2'
+
+  // One "signed in" entry per session, whichever way the user signed in.
+  const sessionId = claims.session_id
+  const signedInAt = Math.max(0, ...(claims.amr ?? []).map((entry) => entry.timestamp))
+  useEffect(() => {
+    if (!sessionId || mfaRequired || Date.now() / 1000 - signedInAt > 120) return
+    const key = `docnest-session-logged:${sessionId}`
+    if (sessionStorage.getItem(key)) return
+    sessionStorage.setItem(key, '1')
+    void logAccountEvent('account.signed_in').catch(() => {})
+  }, [sessionId, signedInAt, mfaRequired])
 
   const signInWithGoogle = useCallback(async () => {
     if (!supabase) {
@@ -168,8 +201,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      user: session?.user ?? null,
+      user,
       session,
+      mfaRequired,
       isLoading,
       isSigningIn,
       isSigningOut,
@@ -178,9 +212,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
       error,
       clearError,
       signInWithGoogle,
+      refreshUser,
       signOut,
     }),
-    [session, isLoading, isSigningIn, isSigningOut, error, clearError, signInWithGoogle, signOut],
+    [user, session, mfaRequired, isLoading, isSigningIn, isSigningOut, error, clearError, signInWithGoogle, refreshUser, signOut],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>

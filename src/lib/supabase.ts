@@ -17,8 +17,8 @@ function readEnvValue(value: string | undefined): string | undefined {
   return trimmed ? trimmed : undefined
 }
 
-const supabaseUrl = readEnvValue(import.meta.env.VITE_SUPABASE_URL)
-const supabaseAnonKey = readEnvValue(import.meta.env.VITE_SUPABASE_ANON_KEY)
+export const supabaseUrl = readEnvValue(import.meta.env.VITE_SUPABASE_URL)
+export const supabaseAnonKey = readEnvValue(import.meta.env.VITE_SUPABASE_ANON_KEY)
 
 /**
  * Names of the environment variables that still need to be provided.

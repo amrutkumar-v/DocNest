@@ -1,5 +1,6 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type * as React from 'react'
 
 import { cn } from '@/lib/utils'
@@ -23,11 +24,28 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
   )
 }
 
+/** What the keyboard was on when a dialog opened. For a menu item, its menu's button. */
+function findOpener(): HTMLElement | null {
+  const active = document.activeElement
+  const menuButton = active?.closest('[role=menu]')?.getAttribute('aria-labelledby')
+  return menuButton ? document.getElementById(menuButton) : (active as HTMLElement | null)
+}
+
+/** Rendered inside the panel, so it looks before anything in there takes focus. */
+function RememberOpener({ into }: { into: React.RefObject<HTMLElement | null> }) {
+  const [opener] = useState(findOpener)
+  useLayoutEffect(() => {
+    into.current = opener
+  }, [into, opener])
+  return null
+}
+
 function DialogContent({
   className,
   children,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content>) {
+  const opener = useRef<HTMLElement | null>(null)
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -44,8 +62,15 @@ function DialogContent({
           'data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in',
           className,
         )}
+        // Most dialogs here open from state, without a Radix trigger to return to.
+        onCloseAutoFocus={(event) => {
+          if (!opener.current?.isConnected) return
+          event.preventDefault()
+          opener.current.focus()
+        }}
         {...props}
       >
+        <RememberOpener into={opener} />
         {children}
         <DialogPrimitive.Close
           className={cn(

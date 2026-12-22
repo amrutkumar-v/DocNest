@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils'
 
 /** How long a toast stays up before dismissing itself. */
 const DISMISS_AFTER = 5000
+/** Longer when there is something to undo. */
+const DISMISS_WITH_ACTION_AFTER = 9000
 
 const TONE_ICON: Record<ToastTone, typeof CircleCheck> = {
   success: CircleCheck,
@@ -22,9 +24,7 @@ const TONE_CLASS: Record<ToastTone, string> = {
 /**
  * Lightweight toast stack.
  *
- * Toasts are announced through a polite live region, dismiss on a timer, and
- * pause that timer while the pointer is over the stack so a message cannot
- * vanish before it has been read.
+ * Toasts are announced through a polite live region and dismiss on a timer.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<readonly Toast[]>([])
@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       setToasts((current) => [...current.slice(-2), { ...toast, id }])
       timers.current.set(
         id,
-        setTimeout(() => dismiss(id), DISMISS_AFTER),
+        setTimeout(() => dismiss(id), toast.action ? DISMISS_WITH_ACTION_AFTER : DISMISS_AFTER),
       )
     },
     [dismiss],
@@ -94,6 +94,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     </p>
                   ) : null}
                 </div>
+                {toast.action ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      toast.action?.onClick()
+                      dismiss(toast.id)
+                    }}
+                    className="-my-1 shrink-0 rounded px-2 py-1 text-[0.8125rem] font-semibold text-brand hover:bg-brand-subtle"
+                  >
+                    {toast.action.label}
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => dismiss(toast.id)}

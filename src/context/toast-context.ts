@@ -7,6 +7,8 @@ export type Toast = {
   title: string
   description?: string
   tone: ToastTone
+  /** One follow-up, such as undoing what just happened. */
+  action?: { label: string; onClick: () => void }
 }
 
 export type ToastContextValue = {
