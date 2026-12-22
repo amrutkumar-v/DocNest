@@ -30,7 +30,7 @@ export const DocumentItem = memo(function DocumentItem({ document, view, selecte
     </label>
   )
   const title = (
-    <h3 className="min-w-0 truncate text-sm font-semibold tracking-tight">
+    <h3 className={cn('min-w-0 text-sm font-semibold tracking-tight', view === 'list' ? 'truncate' : 'line-clamp-2 break-words')}>
       {/* Stretched over the whole item, so anywhere is a way in. */}
       <Link to={target} title={document.title} className="after:absolute after:inset-0 after:rounded-panel">{document.title}</Link>
     </h3>

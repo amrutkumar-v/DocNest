@@ -37,10 +37,25 @@ export function tokenize(text: string): string[] {
 
 const stems = (text: string) => tokenize(text).map(stem)
 
+const CONTINUES = /(?:[,;]|\b(?:of|the|and|or|to|for|by|in|a|an|with|from|on|at))$/i
+
+/** Headings and "label: value" rows end with their line; wrapped prose does not. */
+function separateRows(text: string): string {
+  const lines = text.split(/\r?\n/)
+  return lines
+    .map((raw, i) => {
+      const line = raw.trim()
+      const next = lines[i + 1]?.trim() ?? ''
+      const complete = /:\s*\S/.test(line) || line.split(/\s+/).length >= 3
+      return line.length <= 60 && complete && !CONTINUES.test(line) && /^\p{Lu}/u.test(next) ? `${raw}\n` : raw
+    })
+    .join('\n')
+}
+
 export function splitSentences(pages: readonly Page[]): Quote[] {
   const out: Quote[] = []
   for (const page of pages) {
-    for (const block of page.text.split(/\n\s*\n|\r?\n(?=\s*(?:[-•*]|\d+[.)])\s)/)) {
+    for (const block of separateRows(page.text).split(/\n\s*\n|\r?\n(?=\s*(?:[-•*]|\d+[.)])\s)/)) {
       const flat = block.replace(/\s+/g, ' ').trim()
       if (!flat) continue
       // Splits after . ! ? before a capital, but not after "No." or an initial.
@@ -215,8 +230,14 @@ function endsTerm(text: string, match: RawMatch, previous: RawMatch | undefined)
   return /until|till/i.test(between) || TERM.test(text.slice(Math.max(0, previous.index - 60), previous.index))
 }
 
-const snippetAround = (text: string, index: number, length: number) =>
-  text.slice(Math.max(0, index - 60), index + length + 30).replace(/\s+/g, ' ').trim()
+/** The words around a match, without cutting any in half. */
+function snippetAround(text: string, index: number, length: number): string {
+  let before = text.slice(Math.max(0, index - 60), index)
+  let after = text.slice(index + length, index + length + 30)
+  if (index > 60) before = `…${before.replace(/^\S*\s+/, '')}`
+  if (index + length + 30 < text.length) after = `${after.replace(/\s*\S*$/, '')}…`
+  return (before + text.slice(index, index + length) + after).replace(/\s+/g, ' ').trim()
+}
 
 function mrzCheck(field: string, digit: string): boolean {
   let sum = 0

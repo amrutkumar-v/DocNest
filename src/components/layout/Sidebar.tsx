@@ -7,7 +7,7 @@ import { SideLink } from '@/components/layout/nav-link'
 import { StorageMeter } from '@/components/layout/StorageMeter'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
-import { APP_NAME, NAV_ITEMS } from '@/lib/constants'
+import { NAV_ITEMS } from '@/lib/constants'
 import { getUserDisplayName, getUserEmail } from '@/lib/user'
 
 /** Desktop navigation rail. Below `lg` the bottom tab bar takes over. */
@@ -33,7 +33,7 @@ export function Sidebar() {
         <UserAvatar user={user} className="size-8" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[0.8125rem] font-medium text-foreground">{getUserDisplayName(user) ?? 'Signed in'}</p>
-          <p className="truncate text-xs text-subtle-foreground" title={email ?? undefined}>{email ?? APP_NAME}</p>
+          {email && email !== getUserDisplayName(user) ? <p className="truncate text-xs text-subtle-foreground" title={email}>{email}</p> : null}
         </div>
         <Button variant="ghost" size="icon-sm" onClick={() => void signOut()} disabled={isSigningOut} aria-busy={isSigningOut} title="Sign out">
           <LogOut aria-hidden="true" />

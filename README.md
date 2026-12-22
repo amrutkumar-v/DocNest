@@ -1,104 +1,97 @@
 # DocNest
 
-**Your documents, organized.** A private document vault that stores your important
-documents, keeps them sorted and searchable, and emails you before they expire.
+**Your documents, organized.** A private vault for important documents: store them, find them by
+what they say, share them safely, and hear about it before they expire.
 
-## Features
+## What it does
 
-- Google sign-in (Supabase Auth)
-- Upload PDFs and images (PNG, JPG, WEBP, up to 10 MB) into a private bucket
-- Preview, open, download and delete; edit expiry dates
-- Search by title, file name or category; filter by category, file type and expiry status;
-  sort by newest, oldest, expiring soonest or name
-- Dashboard with "needs attention" list (expiring within 30 days or expired)
-- Email expiry reminders (default 30, 7 and 1 day before), configurable in Settings
-- Light / dark / system theme; responsive from phone to desktop
-- "Sign out all devices"
+- **Documents:** drag and drop, bulk and resumable uploads, nested folders, tags, favourites,
+  versions, duplicates detected, recycle bin, previews for PDF, images, Word and text
+- **Search:** titles, notes and contents, with plain-language filters
+- **Reading:** text recognition, suggested titles, tags, categories and expiry dates, key sentences,
+  and answers quoted with page numbers, all computed on the user's device
+- **Reminders:** expiry and custom, several lead times, recurring, time-zone aware, in the app and by
+  email
+- **Sharing:** links that expire, with passcode, view limit and immediate revocation
+- **Account:** email or Google sign-in, two-step verification, session list, activity log, backup and
+  restore, account deletion
+- **Assistants:** a documented API with limited, revocable tokens
+- Light and dark, phone to desktop, keyboard shortcuts, installable
+
+Guides: [using DocNest](docs/USER_GUIDE.md) · [running it](docs/OPERATIONS.md) ·
+[assistant API](docs/JARVIS_API.md)
 
 ## Stack
 
-React 19 · TypeScript · Vite 8 · Tailwind CSS v4 · React Router 7 · Supabase (Auth, Postgres,
-Storage, Edge Functions, pg_cron) · Resend (email) · Vitest · oxlint
+React 19 · TypeScript · Vite 8 · Tailwind CSS 4 · TanStack Query · Supabase (Auth, Postgres 17,
+Storage, Edge Functions, pg_cron) · pdf.js · tesseract.js · Vercel. No paid AI service.
 
-## Security model
+## Development
 
-- Every table has Row Level Security limited to `auth.uid() = user_id`; clients may only
-  update `title`, `category` and `expires_at`.
-- Storage bucket `documents` is private, limited to 10 MB and the allowed MIME types, and
-  objects are only reachable under the owner's `<user_id>/…` folder.
-- Files are only served through signed URLs that expire after 10 minutes.
-- Database check constraints mirror client validation (title length, size, type, category,
-  storage path ownership).
-- `vercel.json` sets a strict CSP (no inline scripts), HSTS, `X-Frame-Options: DENY` and
-  related headers.
-- Only the public anon / publishable key is used in the browser.
-
-## Local development
+Needs Node 22.12 or newer, and Docker for the local backend.
 
 ```bash
-cp .env.example .env.local   # fill in your Supabase URL and anon key
 npm install
-npm run dev
+npm run db:start        # local Supabase, with all migrations
+npm run db:env          # writes .env.test.local from it
+npm run dev -- --mode test
 ```
+
+To work against a hosted project instead, copy `.env.example` to `.env.local` and use
+`npm run dev`.
 
 | Script | Purpose |
 | --- | --- |
-| `npm run dev` | Vite dev server |
-| `npm run build` | Type-check and production build |
-| `npm run preview` | Serve the production build |
-| `npm run typecheck` | `tsc` without emitting |
-| `npm run lint` | oxlint |
-| `npm test` | Vitest unit and integration tests |
+| `npm run dev` / `build` / `preview` | Vite |
+| `npm run typecheck` / `lint` | TypeScript, oxlint |
+| `npm test` | Unit tests |
+| `npm run test:integration` | Database, storage, access rules and functions, on the local backend |
+| `npm run test:e2e` | The production build in Chrome, with the live security headers |
+| `npm run db:start` / `db:stop` / `db:reset` / `db:env` | Local backend |
 
-## Deployment
+The integration tests refuse to run against anything but a local address.
 
-### 1. Supabase
-
-1. Apply the migrations in `supabase/migrations/` (in order) with `supabase db push` or the
-   SQL editor.
-2. **Auth → Providers → Google**: enable it with your Google OAuth client ID and secret.
-3. **Auth → URL Configuration**: set *Site URL* to your production URL and add
-   `https://<your-domain>/**` (and `http://localhost:5173/**` for dev) to *Redirect URLs*.
-
-### 2. Expiry reminder emails
-
-1. Create a [Resend](https://resend.com) account and verify a sending domain.
-2. Set the function secrets and deploy:
-
-   ```bash
-   supabase secrets set REMINDERS_CRON_SECRET=<long-random-string> \
-     RESEND_API_KEY=<resend-key> \
-     REMINDER_FROM_EMAIL="DocNest <reminders@yourdomain.com>" \
-     APP_URL=https://<your-domain>
-   supabase functions deploy expiry-reminders --no-verify-jwt
-   ```
-
-3. Edit the placeholders in `supabase/setup/schedule_expiry_reminders.sql` and run it in the
-   SQL editor. It schedules the function daily at 03:00 UTC.
-
-Each reminder is recorded in `reminder_log`, so a document is never reminded twice for the
-same threshold; changing its expiry date re-arms its reminders.
-
-### 3. Vercel
-
-1. Import the repository in Vercel (framework preset: Vite).
-2. Add environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for
-   Production and Preview.
-3. Deploy. `vercel.json` handles SPA rewrites, caching and security headers. If you use a
-   Supabase custom domain, add it to the CSP in `vercel.json`.
-
-## Project structure
+## How it is built
 
 ```text
 src/
-├── components/   layout, auth, documents (dialogs, cards), ui primitives
-├── context/      Auth, Theme and Toast providers
-├── hooks/        useAuth, useDocuments, useTheme, useToast, usePageTitle
-├── lib/          documents, notifications, supabase client, OAuth callback, utils
-├── pages/        Dashboard, Documents, Categories, Settings, Login, NotFound
-└── test/         test setup and Supabase mock
+├── pages/        one file per screen
+├── components/   by area: vault, document, uploads, settings, layout, auth, ui
+├── context/      account, data, uploads, theme, messages
+├── hooks/        useVault.ts holds every query and action
+└── lib/          vault.ts (all reads and writes), uploads.ts (the queue), reading/ (on-device text)
 supabase/
-├── migrations/   schema, RLS, storage policies, reminders
-├── functions/    expiry-reminders Edge Function
-└── setup/        cron schedule (needs project secrets)
+├── migrations/   schema, access rules, search, reminders, assistant access
+├── functions/    share, jarvis-api, delete-account, expiry-reminders, _shared
+└── setup/        email schedule, which needs project secrets
+tests/            fixtures, integration, e2e
 ```
+
+`supabase/functions/_shared` is used by both the browser and the functions, so file checks and text
+analysis cannot drift apart.
+
+## Security model
+
+- **Row Level Security** on every table and on storage: an account reaches only its own rows and its
+  own folder. Column grants limit what can be changed even there. With two-step verification on, a
+  session that has not passed it sees nothing.
+- **The browser holds only the public key.** `service_role` exists only inside Edge Functions.
+- **File types** are read from content, not names; macro documents, SVG and HTML are refused. The
+  bucket is private, and files are read only with the owner's session.
+- **Share links** carry a 256-bit token in the address fragment, which never reaches server logs. The
+  database stores only its hash. Files are streamed through a function that checks the link every
+  time, so revoking works at once.
+- **Assistant tokens** act as their owner under the same policies. See the
+  [API guide](docs/JARVIS_API.md#how-ownership-is-enforced).
+- **Document text** stays in the owner's vault. The content security policy lets the app talk only to
+  its own origin, Supabase and, optionally, Ollama on the same computer.
+- **The offline cache** holds the app itself, never documents or account data.
+
+## Known limits
+
+- Text recognition is English only and runs on the user's device, so long scans take a while. At most
+  40 pages per document are recognised.
+- Suggestions come from rules, not a language model. Unusual wording is missed.
+- No recovery codes for two-step verification.
+- Files are encrypted by the hosting provider at rest, not end to end.
+- Preview needs a connection.

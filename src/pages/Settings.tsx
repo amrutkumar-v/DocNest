@@ -108,7 +108,7 @@ export default function Settings() {
           <SettingsRow
             label="Name"
             description="Shown in the app only."
-            control={<ReadOnlyValue>{displayName ?? 'Not set'}</ReadOnlyValue>}
+            control={<ReadOnlyValue>{displayName && displayName !== email ? displayName : 'Not set'}</ReadOnlyValue>}
           />
           <SettingsRow
             label="Email"

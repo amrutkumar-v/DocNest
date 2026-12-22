@@ -61,9 +61,9 @@ describe('getUserFirstName', () => {
     expect(getUserFirstName(user)).toBe('Ada')
   })
 
-  it('derives a first name from the email fallback', () => {
+  it('does not greet anyone by their email address', () => {
     const user = createUser({ user_metadata: {} })
-    expect(getUserFirstName(user)).toBe('ada@example.com')
+    expect(getUserFirstName(user)).toBeNull()
   })
 
   it('returns null when nothing is known', () => {

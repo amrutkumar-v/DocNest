@@ -173,10 +173,6 @@ export default function Documents() {
             <Button aria-pressed={view.favorite} className={cn(view.favorite && 'border-brand-border bg-brand-subtle text-brand-subtle-foreground')} onClick={() => change({ favorite: !view.favorite })}>
               <Star aria-hidden="true" className={cn(view.favorite && 'fill-current')} />Favourites
             </Button>
-            <Select aria-label="Sort by" className="w-40 shrink-0 sm:ml-auto" value={view.sort} onChange={(event) => change({ sort: event.target.value as VaultView['sort'] })}>
-              <option value="">{view.q ? 'Best match' : 'Newest first'}</option>
-              {SORTS.filter(([id]) => view.q || id !== 'newest').map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </Select>
           </div>
 
           {understood.length ? (
@@ -228,7 +224,14 @@ export default function Documents() {
                 <Button variant="danger-ghost" size="sm" onClick={() => void trash(ids)}><Trash2 aria-hidden="true" />Delete</Button>
                 <Button variant="ghost" size="icon-sm" onClick={clear}><X aria-hidden="true" /><span className="sr-only">Clear selection</span></Button>
               </div>
-            ) : null}
+            ) : (
+              <div className="ml-auto">
+                <Select aria-label="Sort by" className="w-40" value={view.sort} onChange={(event) => change({ sort: event.target.value as VaultView['sort'] })}>
+                  <option value="">{view.q ? 'Best match' : 'Newest first'}</option>
+                  {SORTS.filter(([id]) => view.q || id !== 'newest').map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                </Select>
+              </div>
+            )}
           </div>
 
           {search.isPending ? (

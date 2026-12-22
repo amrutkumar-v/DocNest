@@ -56,6 +56,14 @@ describe('JARVIS API', () => {
     expect((await api(full, '/expiring?days=30')).body.documents.map((d: any) => d.id)).toEqual([doc.id])
   })
 
+  it('quotes contents only to a token that may read them', async () => {
+    const finder = (await mint(owner, ['documents:read'])).token
+    const [allowed, limited] = await Promise.all([api(full, '/documents?q=deductible'), api(finder, '/documents?q=deductible')])
+    expect(allowed.body.documents[0]).toMatchObject({ id: doc.id, snippet_page: 2, snippet: expect.stringContaining('$ 250') })
+    expect(limited.body.documents[0].id).toBe(doc.id)
+    expect(JSON.stringify(limited.body)).not.toMatch(/snippet|250/)
+  })
+
   it('runs under the owner’s RLS identity, not the service role', async () => {
     // After the call, the same transaction is still whoever the function became.
     const { before, after } = await inTransaction(async (query) => {

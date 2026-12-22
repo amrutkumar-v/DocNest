@@ -34,7 +34,8 @@ export function getUserDisplayName(user: User | null): string | null {
 /** First name only, used to personalise the dashboard greeting. */
 export function getUserFirstName(user: User | null): string | null {
   const displayName = getUserDisplayName(user)
-  if (!displayName) return null
+  // An email address is not a name to greet someone by.
+  if (!displayName || displayName === getUserEmail(user)) return null
 
   // Google sometimes returns a single given name; `split` is a no-op then.
   const [firstName] = displayName.split(/\s+/).filter(Boolean)

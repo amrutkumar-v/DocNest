@@ -458,6 +458,14 @@ begin
 end;
 $$;
 
+create or replace function private.api_token_has_scope(p_token text, p_scope text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from public.api_tokens t
+    where t.token_hash = encode(sha256(convert_to(coalesce(p_token, ''), 'UTF8')), 'hex') and p_scope = any (t.scopes));
+$$;
+
 -- Every assistant request goes through here. The token is checked first; then
 -- the transaction drops from service_role to the token owner's own identity, so
 -- each query below is subject to exactly the RLS policies the web app is.
@@ -471,6 +479,8 @@ declare
   v_args   jsonb := coalesce(p_args, '{}');
   v_id     uuid := nullif(v_args ->> 'id', '')::uuid;
   v_out    jsonb;
+  -- Search results quote the text, which takes the permission to read it.
+  v_quotes boolean;
 begin
   v_scope := case p_action
     when 'whoami' then null
@@ -489,6 +499,7 @@ begin
   if v_scope = 'unknown' then raise exception 'unknown_action' using errcode = '22023'; end if;
 
   v_user := private.authenticate_api_token(p_token, v_scope);
+  v_quotes := private.api_token_has_scope(p_token, 'documents:content');
 
   perform set_config('request.jwt.claims',
     json_build_object('sub', v_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
@@ -504,7 +515,8 @@ begin
   elsif p_action = 'search' then
     select jsonb_build_object(
       'total', coalesce(max(s.total_count), 0),
-      'documents', coalesce(jsonb_agg(to_jsonb(s) - '{storage_path,user_id,total_count,content_hash,deleted_at,remind_days}'::text[]), '[]'))
+      'documents', coalesce(jsonb_agg(to_jsonb(s) - '{storage_path,user_id,total_count,content_hash,deleted_at,remind_days}'::text[]
+                                      - case when v_quotes then '{}'::text[] else '{snippet,snippet_page}'::text[] end), '[]'))
     into v_out
     from public.search_documents(
       p_query => v_args ->> 'query',
@@ -607,9 +619,10 @@ $$;
 revoke execute on function
   private.require_timezone(text), private.notification_preferences_guard(), private.reminder_step(text, integer, integer),
   private.reminder_next_fire(date, time, text, integer[], timestamptz), private.reminders_guard(), private.reminders_activity(),
-  private.generate_notifications(timestamptz), private.authenticate_api_token(text, text)
+  private.generate_notifications(timestamptz), private.authenticate_api_token(text, text),
+  private.api_token_has_scope(text, text)
 from public, anon, authenticated;
-grant execute on function private.authenticate_api_token(text, text) to service_role;
+grant execute on function private.authenticate_api_token(text, text), private.api_token_has_scope(text, text) to service_role;
 
 revoke execute on function public.complete_reminder(uuid) from public, anon;
 grant execute on function public.complete_reminder(uuid) to authenticated;
