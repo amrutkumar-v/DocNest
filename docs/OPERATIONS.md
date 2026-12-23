@@ -16,6 +16,23 @@ project linked with `supabase link --project-ref <ref>`.
 | Assistant API | Edge Function `jarvis-api` | Needed only for assistants |
 | Account deletion | Edge Function `delete-account` | Removes files before the account |
 
+## The live installation
+
+As of 23 December 2026:
+
+| | |
+| --- | --- |
+| Address | <https://docnest-three.vercel.app> |
+| Web app | Vercel project `docnest`, built from `upgrade/docnest-v1` |
+| Backend | Supabase project `jnfmlnbnwygfsnljvuew`, all migrations and all four functions |
+| Sign-in | Email and password, address confirmed by email. Google is switched off |
+| Reminders | In the app. Email waits for the secrets described below |
+
+The Vercel project is **not connected to the GitHub repository**, so a push builds nothing; that is
+why branches had no preview. Connect it under *Vercel → docnest → Settings → Git*, and set the
+production branch deliberately: the default branch still holds the old app until the upgrade branch
+is merged. Until then, start builds by hand from the *Deployments* page.
+
 ## Deploying
 
 Database first, then functions, then the web app. The migrations only add, so the previous web app
@@ -31,7 +48,11 @@ keeps working in between.
 ### Auth settings (dashboard)
 
 - **URL Configuration:** *Site URL* is the production address; add `https://<domain>/**` to
-  *Redirect URLs*, or confirmation and password links will not return to the app.
+  *Redirect URLs*, or confirmation and password links will not return to the app. Name exact hosts:
+  anybody can register a `vercel.app` name that fits a wildcard. To change only this from the command
+  line, put just `site_url` and `additional_redirect_urls` in a separate `config.toml`, look at
+  `supabase config diff`, then `supabase config push`. Never push `supabase/config.toml` itself: it
+  holds the local addresses and relaxed rate limits.
 - **Providers → Email:** on, with confirmation. Minimum length 10, letters and digits.
 - **Providers → Google:** optional; needs a Google OAuth client. The sign-in page shows only the
   methods that are switched on.
@@ -105,11 +126,14 @@ back and worked. Rehearse them with your own project before relying on them.
 
 | Problem | Do |
 | --- | --- |
-| New web version is faulty | Vercel → Deployments → previous one → *Promote* (Instant Rollback). The database stays as it is |
+| New web version is faulty | Vercel → Deployments → previous one → *Instant Rollback*. The database stays as it is. Do not go back to a build from before 23 December 2026: it offers only Google sign-in, which is off |
 | A function is faulty | Check out the last good commit and deploy that function again |
 | Reminders misbehave | `select cron.unschedule('docnest-generate-notifications');` and the same for `docnest-expiry-reminders` |
 | Assistant access must stop | `update public.api_tokens set revoked_at = now() where revoked_at is null;` |
 | All shared links must stop | `update public.document_shares set revoked_at = now() where revoked_at is null;` |
+
+Undo the last change of the auth addresses only if the site moves: before 23 December 2026 the *Site
+URL* was `http://localhost:3000`, and links in emails led nowhere.
 
 Do not undo the phase 7 and 8 migrations by dropping tables: versions, folders and reminders would
 be lost. The old web app works with the new schema, so rolling back the web app is enough. It does

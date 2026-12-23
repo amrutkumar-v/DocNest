@@ -35,9 +35,10 @@ export default function Login() {
   const [resent, setResent] = useState(false)
   usePageTitle(TITLES[mode])
 
-  const { data: providers } = useQuery({ queryKey: ['providers'], queryFn: getAuthProviders, enabled: isConfigured, staleTime: Infinity, retry: 1 })
+  const { data: providers, isError: providersUnknown } = useQuery({ queryKey: ['providers'], queryFn: getAuthProviders, enabled: isConfigured, staleTime: Infinity, retry: 1 })
   // Only hide a method once the server says it is off.
-  const google = providers?.google ?? true
+  // Not offered until it is known to work; if that cannot be found out, offered anyway.
+  const google = providers ? providers.google : providersUnknown
   const canSignUp = providers?.signup ?? true
 
   if (!isConfigured) return <SupabaseConfigNotice missingEnvVars={missingEnvVars} />

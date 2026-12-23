@@ -91,7 +91,9 @@ analysis cannot drift apart.
 
 - Text recognition is English only and runs on the user's device, so long scans take a while. At most
   40 pages per document are recognised.
-- Suggestions come from rules, not a language model. Unusual wording is missed.
+- Suggestions come from rules, not a language model. On 34 invented papers the rules had never seen,
+  the expiry date was right for 30 and the category for 22. No date was made up; most misses were "no
+  suggestion". Real papers and scans will do worse. The sets are in `tests/fixtures/unseen-papers.ts`.
 - No recovery codes for two-step verification.
 - Files are encrypted by the hosting provider at rest, not end to end.
 - Preview needs a connection.

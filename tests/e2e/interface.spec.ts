@@ -34,6 +34,31 @@ for (const [scheme, half] of [['light', 0], ['light', 1], ['dark', 0], ['dark', 
   })
 }
 
+for (const scheme of ['light', 'dark'] as const) {
+  test(`pages for people who are not signed in are accessible (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+    const found: string[] = []
+    const check = async (name: string) => {
+      const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+      for (const violation of violations) found.push(`${name} ${violation.id}: ${violation.nodes[0].failureSummary}`)
+    }
+    await page.goto('/login')
+    await expect(page.getByRole('heading', { name: 'Sign in to your vault' })).toBeVisible()
+    // The local backend has no Google sign-in, so it must never be offered, not even for a moment.
+    await expect(page.getByRole('button', { name: /google/i })).toHaveCount(0, { timeout: 1 })
+    await check('sign in')
+    await page.getByRole('button', { name: 'Create an account' }).click()
+    await check('create account')
+    await page.getByRole('button', { name: 'Back to sign in' }).click()
+    await page.getByRole('button', { name: 'Forgot password?' }).click()
+    await check('forgotten password')
+    await page.goto(`/s#${'0'.repeat(64)}`)
+    await expect(page.getByText('This link does not work')).toBeVisible()
+    await check('dead share link')
+    expect(found).toEqual([])
+  })
+}
+
 for (const [name, width, height] of [['phone', 360, 740], ['tablet', 820, 1100]] as const) {
   test(`no page scrolls sideways on a ${name}`, async ({ page, user }, info) => {
     test.setTimeout(90_000)
