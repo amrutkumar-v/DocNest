@@ -130,7 +130,7 @@ const MONTH_PATTERN =
   '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
 
 const KIND_PATTERNS: [DateKind, RegExp][] = [
-  ['expiry', /expir\w*|valid\s*(?:un)?till?|valid\s*(?:to|thru|through|upto|up\s*to)|not\s*valid\s*after|paid\s*(?:up\s*to|until|till)|(?:good|coverage|cover|policy)\s*(?:thru|through|until|ends?)|end\s*date|period\s*to|\bends?(?:\s*on)?\b|\bexp\b/gi],
+  ['expiry', /expir\w*|valid\s*(?:un)?till?|valid\s*(?:to|thru|through|upto|up\s*to)|not\s*valid\s*after|paid\s*(?:up\s*to|until|till)|(?:good|coverage|cover|policy)\s*(?:thru|through|until|ends?)|end\s*date|period\s*to|\bends\b|\bend(?=\s*(?:on\b|[:\d]))|\bending\s*on\b|\bvalidity\b(?=\s*[:\d])|\bexp\b(?:\s*date)?|\bmatur(?:es|ity)\b|\bterminat(?:es|ion)\b|\bruns?\s*(?:until|till|to|through)\b/gi],
   ['renewal', /renew\w*|next\s*(?:service|inspection|test)(?:\s*(?:is\s*)?due)?/gi],
   ['due', /\bdue\b|payable\s*by|pay\s*by|deadline|last\s*date/gi],
   ['birth', /birth|\bd\.?o\.?b\b|\bborn\b/gi],
@@ -218,9 +218,9 @@ function contextKind(text: string, index: number, raw: string): { kind: DateKind
   return { kind: 'other', near: false }
 }
 
-const RANGE_JOIN = /^\s*(?:to|until|till|through|thru|[-–—])\s*(?:midnight\s*(?:of|on)?\s*)?$/i
+const RANGE_JOIN = /^\s*(?:(?:and\s*)?(?:up\s*to|upto|to|until|till|through|thru)|[-–—])\s*(?:midnight\s*(?:of|on)?\s*)?$/i
 /** Periods that end something. A statement or salary period does not. */
-const TERM = /(?:policy|insurance|cover(?:age)?|validity|contract|lease|rental|tenancy|warranty|licen[cs]e|permit|subscription|membership|visa)\s*(?:period|term|dates?)|(?:period|term|duration)\s+of\s+(?:the\s+)?(?:insurance|cover(?:age)?|validity|contract|lease|tenancy|agreement|policy|stay)|\bvalid(?:ity)?\b(?:\s*(?:from|period))?/i
+const TERM = /(?:policy|insurance|cover(?:age)?|validity|contract|lease|rental|tenancy|warranty|licen[cs]e|permit|subscription|membership|visa)\s*(?:period|term|dates?)|(?:period|term|duration)\s+of\s+(?:the\s+)?(?:insurance|cover(?:age)?|validity|contract|lease|tenancy|agreement|policy|stay)|\b(?:cover(?:age)?|policy|insurance|contract|lease|tenancy|membership|subscription|warranty|permit|licen[cs]e)\s+(?:runs|lasts|applies|is\s+in\s+force)|\bvalid(?:ity)?\b(?:\s*(?:from|period))?/i
 
 /** The second half of "policy period: 1 March 2026 to 28 February 2027". */
 function endsTerm(text: string, match: RawMatch, previous: RawMatch | undefined): boolean {
@@ -318,13 +318,13 @@ export type Category = (typeof CATEGORIES)[number]
 
 /** Phrase → weight. Phrases that settle the question weigh most. */
 const CATEGORY_TERMS: Record<Exclude<Category, 'Other'>, Record<string, number>> = {
-  Identity: { passport: 5, 'driving licence': 5, "driver's license": 5, 'driver license': 5, 'identity card': 5, 'national id': 5, aadhaar: 6, 'pan card': 5, 'permanent account number': 5, visa: 3, nationality: 3, 'date of birth': 2, 'place of birth': 3, 'residence permit': 5, 'voter': 4, surname: 2, 'given names': 3 },
-  Vehicle: { 'registration certificate': 4, chassis: 5, 'engine number': 5, 'engine no': 5, odometer: 4, vehicle: 3, 'number plate': 4, 'pollution under control': 5, 'emission test': 4, roadworthy: 4, 'mot test': 5, 'service record': 2, vin: 3, motor: 1, 'road tax': 5, 'registration no': 2 },
-  Education: { transcript: 5, university: 3, degree: 3, diploma: 4, semester: 4, 'marks card': 5, gpa: 4, bachelor: 4, 'certificate of completion': 4, examination: 3, student: 3, school: 2, college: 2, course: 2, grade: 2 },
-  Finance: { invoice: 5, 'tax return': 5, 'income tax': 5, 'bank statement': 5, 'account number': 3, 'opening balance': 5, 'closing balance': 5, payslip: 5, salary: 3, 'amount due': 4, 'total amount': 3, gst: 3, vat: 3, loan: 4, receipt: 3, ifsc: 4, iban: 4, balance: 2, payment: 2, interest: 1, mortgage: 4 },
-  Medical: { prescription: 5, diagnosis: 5, patient: 4, hospital: 3, clinic: 3, dosage: 4, 'blood test': 5, vaccination: 5, laboratory: 3, haemoglobin: 5, hemoglobin: 5, physician: 3, medication: 4, doctor: 2, symptoms: 3, allergy: 3 },
-  Insurance: { 'insurance policy': 6, 'policy number': 5, 'policy no': 5, policyholder: 5, insured: 4, insurer: 5, premium: 4, 'sum insured': 6, coverage: 3, deductible: 4, claim: 2, beneficiary: 3, insurance: 4, underwriter: 4, 'life assured': 6, 'life policy': 5, 'policy term': 4, nominee: 2 },
-  Personal: { 'last will': 6, testament: 5, 'power of attorney': 5, 'marriage certificate': 6, 'birth certificate': 6, 'rental agreement': 5, 'lease agreement': 5, tenant: 4, landlord: 4, affidavit: 4, 'dear ': 1, agreement: 1, resume: 3, 'curriculum vitae': 5 },
+  Identity: { passport: 5, 'driving licence': 5, "driver's license": 5, 'driver license': 5, 'identity card': 5, 'national id': 5, aadhaar: 6, 'pan card': 5, 'permanent account number': 5, visa: 3, nationality: 3, 'date of birth': 2, 'place of birth': 3, 'residence permit': 5, 'voter': 4, surname: 2, 'given names': 3, 'work permit': 5, 'employment pass': 5, immigration: 3, citizen: 3, citizenship: 4, 'deed poll': 5 },
+  Vehicle: { 'registration certificate': 4, chassis: 5, 'engine number': 5, 'engine no': 5, odometer: 4, vehicle: 3, 'number plate': 4, 'pollution under control': 5, 'emission test': 4, roadworthy: 4, 'mot test': 5, 'service record': 2, vin: 3, motor: 1, 'road tax': 5, 'registration no': 2, 'vehicle registration': 3, mileage: 4, tyre: 3, tyres: 3, motorcycle: 3, 'goods carriage': 3 },
+  Education: { transcript: 5, university: 3, degree: 3, diploma: 4, semester: 4, 'marks card': 5, gpa: 4, bachelor: 4, 'certificate of completion': 4, examination: 3, student: 3, school: 2, college: 2, course: 2, grade: 2, admission: 4, 'statement of marks': 5, education: 2, 'language proficiency': 4, 'test report form': 3, 'academic year': 4, tuition: 4, scholarship: 4, pupil: 4, teacher: 3, 'progress report': 3, timetable: 2, exam: 3, enrolment: 3, 'certificate of achievement': 4, training: 2 },
+  Finance: { invoice: 5, 'tax return': 5, 'income tax': 5, 'bank statement': 5, 'account number': 3, 'opening balance': 5, 'closing balance': 5, payslip: 5, salary: 3, 'amount due': 4, 'total amount': 3, gst: 3, vat: 3, loan: 4, receipt: 3, ifsc: 4, iban: 4, balance: 2, payment: 2, interest: 1, mortgage: 4, 'amount payable': 4, 'billing period': 4, 'electricity bill': 5, 'gas bill': 5, 'water bill': 5, 'phone bill': 5, 'credit card': 4, 'credit limit': 3, 'debit card': 5, bank: 3, 'account statement': 5, 'mutual fund': 5, dividend: 4, 'fixed deposit': 5, 'recurring deposit': 5, instalment: 3, installment: 3, 'bill date': 4, 'total due': 4, 'now due': 3, 'meter reading': 4, 'net pay': 4 },
+  Medical: { prescription: 5, diagnosis: 5, patient: 4, hospital: 3, clinic: 3, dosage: 4, 'blood test': 5, vaccination: 5, laboratory: 3, haemoglobin: 5, hemoglobin: 5, physician: 3, medication: 4, doctor: 2, symptoms: 3, allergy: 3, 'medical certificate': 6, radiology: 5, mri: 5, 'x-ray': 5, 'ct scan': 5, ultrasound: 5, scan: 2, tablet: 2, tablets: 3, capsule: 3, capsules: 3, dose: 3, fever: 3, dental: 4, dentist: 4, optometrist: 4, surgery: 3, pharmacy: 4, 'discharge summary': 5, immunisation: 5, immunization: 5 },
+  Insurance: { 'insurance policy': 6, 'policy number': 5, 'policy no': 5, policyholder: 5, insured: 4, insurer: 5, premium: 4, 'sum insured': 6, coverage: 3, deductible: 4, claim: 2, beneficiary: 3, insurance: 4, underwriter: 4, 'life assured': 6, 'life policy': 5, 'policy term': 4, nominee: 2, 'no claim bonus': 4, 'cover note': 5 },
+  Personal: { 'last will': 6, testament: 5, 'power of attorney': 5, 'marriage certificate': 6, 'birth certificate': 6, 'rental agreement': 5, 'lease agreement': 5, tenant: 4, landlord: 4, affidavit: 4, 'dear ': 1, agreement: 1, resume: 1, 'work experience': 4, 'curriculum vitae': 5, tenancy: 5, divorce: 5, membership: 3, deed: 2, 'certificate of marriage': 6, 'certificate of birth': 6, 'employment contract': 5, 'contract of employment': 5, 'notice period': 3 },
 }
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
