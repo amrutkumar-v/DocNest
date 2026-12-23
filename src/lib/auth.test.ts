@@ -34,3 +34,10 @@ describe('account helpers', () => {
     expect(describeAuthError({ message: 'pq: relation "auth.users" does not exist' })).not.toContain('pq:')
   })
 })
+
+describe('email that cannot be sent', () => {
+  it('says so, instead of asking to try again', () => {
+    expect(describeAuthError({ code: 'email_address_not_authorized', status: 400 })).toMatch(/cannot send email to this address/)
+    expect(describeAuthError({ code: 'over_email_send_rate_limit', status: 429 })).toMatch(/in an hour/)
+  })
+})

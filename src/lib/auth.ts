@@ -36,6 +36,8 @@ export function describeAuthError(error: unknown): string {
     case 'same_password': return 'Choose a password you have not used here before.'
     case 'signup_disabled': return 'New accounts cannot be created right now.'
     case 'email_address_invalid': return 'That email address does not look right.'
+    case 'email_address_not_authorized': return 'DocNest cannot send email to this address yet. Ask whoever runs it to finish the email setup.'
+    case 'over_email_send_rate_limit': return 'Too many emails have been sent. Try again in an hour.'
     case 'mfa_verification_failed':
     case 'mfa_challenge_expired': return 'That code is not correct or has expired. Try the newest one.'
     case 'otp_expired': return 'That code has expired. Request a new one.'

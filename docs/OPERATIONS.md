@@ -25,7 +25,7 @@ As of 23 December 2026:
 | Address | <https://docnest-three.vercel.app> |
 | Web app | Vercel project `docnest`, built from `upgrade/docnest-v1` |
 | Backend | Supabase project `jnfmlnbnwygfsnljvuew`, all migrations and all four functions |
-| Sign-in | Email and password, address confirmed by email. Google is switched off |
+| Sign-in | Email and password, address confirmed by email. Google is switched off. **No own SMTP yet**, so only members of the Supabase organisation receive the emails |
 | Reminders | In the app. Email waits for the secrets described below |
 
 The Vercel project is **not connected to the GitHub repository**, so a push builds nothing; that is
@@ -58,8 +58,10 @@ keeps working in between.
   methods that are switched on.
 - **Multi-Factor → TOTP:** enroll and verify enabled.
 - **Attack protection → leaked passwords:** turn on where the plan offers it.
-- **SMTP:** the built-in mail service is for trials and heavily limited. Set your own before
-  inviting users.
+- **SMTP:** set your own before inviting anyone. The built-in mail service delivers **only to members
+  of the Supabase organisation**, and only a few messages an hour, so nobody else can confirm an
+  address or reset a password. Do not switch confirmation off instead: anyone could then register
+  with somebody else's address.
 
 ### Reminder email (optional)
 
