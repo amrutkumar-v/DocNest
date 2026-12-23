@@ -53,7 +53,8 @@ keeps working in between.
   line, put just `site_url` and `additional_redirect_urls` in a separate `config.toml`, look at
   `supabase config diff`, then `supabase config push`. Never push `supabase/config.toml` itself: it
   holds the local addresses and relaxed rate limits.
-- **Providers → Email:** on, with confirmation. Minimum length 10, letters and digits.
+- **Providers → Email:** on, with confirmation. Minimum length 10, letters and digits (set on the live project
+  on 23 December 2026).
 - **Providers → Google:** optional; needs a Google OAuth client. The sign-in page shows only the
   methods that are switched on.
 - **Multi-Factor → TOTP:** enroll and verify enabled.

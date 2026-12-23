@@ -130,7 +130,7 @@ const MONTH_PATTERN =
   '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)'
 
 const KIND_PATTERNS: [DateKind, RegExp][] = [
-  ['expiry', /expir\w*|valid\s*(?:un)?till?|valid\s*(?:to|thru|through|upto|up\s*to)|not\s*valid\s*after|paid\s*(?:up\s*to|until|till)|(?:good|coverage|cover|policy)\s*(?:thru|through|until|ends?)|end\s*date|period\s*to|\bends\b|\bend(?=\s*(?:on\b|[:\d]))|\bending\s*on\b|\bvalidity\b(?=\s*[:\d])|\bexp\b(?:\s*date)?|\bmatur(?:es|ity)\b|\bterminat(?:es|ion)\b|\bruns?\s*(?:until|till|to|through)\b|\bceas(?:es|ing)\b|\bin\s+force\s+(?:until|till|up\s*to|through)\b|\bactive\s+(?:until|till|through)\b/gi],
+  ['expiry', /expir\w*|valid\s*(?:un)?till?|valid\s*(?:to|thru|through|upto|up\s*to)|not\s*valid\s*after|paid\s*(?:up\s*to|until|till)|(?:good|coverage|cover|policy|warranty|guarantee)\s*(?:thru|through|until|till|up\s*to|ends?)|\b(?:use|best)\s*before\b|\blaps(?:es|ing)\s+(?:on|after)\b|end\s*date|period\s*to|\bends\b|\bend(?=\s*(?:on\b|[:\d]))|\bending\s*on\b|\bvalidity\b(?=\s*[:\d])|\bexp\b(?:\s*date)?|\bmatur(?:es|ity)\b|\bterminat(?:es|ion)\b|\bruns?\s*(?:until|till|to|through)\b|\bceas(?:es|ing)\b|\bin\s+force\s+(?:until|till|up\s*to|through)\b|\bactive\s+(?:until|till|through)\b/gi],
   ['renewal', /renew\w*|next\s*(?:service|inspection|test)(?:\s*(?:is\s*)?due)?/gi],
   ['due', /\bdue\b|payable\s*by|pay\s*by|deadline|last\s*date/gi],
   ['birth', /birth|\bd\.?o\.?b\b|\bborn\b/gi],
@@ -220,7 +220,7 @@ function contextKind(text: string, index: number, raw: string): { kind: DateKind
 
 const RANGE_JOIN = /^\s*(?:(?:and\s*)?(?:up\s*to|upto|to|until|till|through|thru)|[-–—])\s*(?:midnight\s*(?:of|on)?\s*)?$/i
 /** Periods that end something. A statement or salary period does not. */
-const TERM = /(?:policy|insurance|cover(?:age)?|validity|contract|lease|rental|tenancy|warranty|licen[cs]e|permit|subscription|membership|visa)\s*(?:period|term|dates?)|(?:period|term|duration)\s+of\s+(?:the\s+)?(?:insurance|cover(?:age)?|validity|contract|lease|tenancy|agreement|policy|stay)|\b(?:cover(?:age)?|policy|insurance|contract|lease|tenancy|membership|subscription|warranty|permit|licen[cs]e)\s+(?:runs|lasts|applies|is\s+in\s+force)|\bvalid(?:ity)?\b(?:\s*(?:from|period))?/i
+const TERM = /(?:policy|insurance|risk|cover(?:age)?|validity|contract|lease|rental|tenancy|warranty|licen[cs]e|permit|subscription|membership|visa)\s*(?:period|term|dates?)|(?:period|term|duration)\s+of\s+(?:the\s+)?(?:insurance|cover(?:age)?|validity|contract|lease|tenancy|agreement|policy|stay)|\b(?:cover(?:age)?|policy|insurance|contract|lease|tenancy|membership|subscription|warranty|permit|licen[cs]e)\s+(?:runs|lasts|applies|is\s+in\s+force)|\bvalid(?:ity)?\b(?:\s*(?:from|period))?/i
 
 /** The second half of "policy period: 1 March 2026 to 28 February 2027". */
 function endsTerm(text: string, match: RawMatch, previous: RawMatch | undefined): boolean {
