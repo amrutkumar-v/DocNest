@@ -28,7 +28,7 @@ Storage, Edge Functions, pg_cron) · pdf.js · tesseract.js · Vercel. No paid A
 
 ## Development
 
-Needs Node 22.12 or newer, and Docker for the local backend.
+Needs Node 22.22.2 or newer (24.15+ on Node 24), and Docker for the local backend.
 
 ```bash
 npm install

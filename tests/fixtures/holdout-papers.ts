@@ -1,0 +1,55 @@
+/**
+ * Holdout: written and committed before the classification rules were changed for
+ * v1.0.0, then measured once. Do not tune on it. It was written by the same
+ * author as the rules, so it is separate from the tuning sets but not fully
+ * independent of them.
+ */
+import type { Paper } from './unseen-papers'
+
+export const HOLDOUT: Paper[] = [
+  { name: 'ration card', categories: ['Identity', 'Personal'], expiry: null, text: 'DEPARTMENT OF FOOD AND CIVIL SUPPLIES\nHousehold ration card\nHead of family: Kavya Sample\nMembers: 4\nCard no RC-220981\nIssued 2 April 2022' },
+  { name: 'disability card', categories: ['Identity', 'Medical'], expiry: '2029-09-30', text: 'Unique Disability ID\nName: Arun Tester\nType of disability: locomotor, 45%\nDate of birth 1/2/1988\nCard valid until 30 September 2029' },
+  { name: 'police clearance', categories: ['Identity', 'Personal'], expiry: null, text: 'POLICE CLEARANCE CERTIFICATE\nThis is to certify that nothing adverse is recorded against Noor Sample, holder of passport X0000000\nIssued at Northport on 4 March 2026' },
+  { name: 'oci booklet', categories: ['Identity'], expiry: null, text: 'OVERSEAS CITIZEN REGISTRATION\nRegistration certificate of lifelong visa status\nName: Meera Example\nNationality: Utopian\nPlace of birth: Lakeside' },
+  { name: 'armed forces card', categories: ['Identity'], expiry: '2032-01-31', text: 'DEFENCE SERVICES IDENTITY CARD\nRank: Corporal\nName: T. Sample\nBlood group O+\nValid up to 31/01/2032\nIf found return to nearest station' },
+  { name: 'fitness cert vehicle', categories: ['Vehicle'], expiry: '2028-02-09', text: 'Certificate of fitness for transport vehicle\nRegn No XX07 T 5512\nChassis no TEST7788001\nFitness valid from 10-02-2026 to 09-02-2028' },
+  { name: 'challan', categories: ['Vehicle', 'Finance'], expiry: null, text: 'TRAFFIC E-CHALLAN\nVehicle number XX05 AB 4040\nOffence: signal violation on 12/08/2026\nPenalty 500\nPay online within 60 days' },
+  { name: 'fuel log', categories: ['Vehicle', 'Finance'], expiry: null, text: 'Fuel station receipt\nDiesel 42.10 litres\nRate 92.40\nAmount 3890.04\nVehicle XX01 Z 9000 Odometer 88012\n19 July 2026' },
+  { name: 'warranty battery', categories: ['Vehicle', 'Personal', 'Other'], expiry: '2029-03-02', text: 'Battery warranty certificate\nTwo wheeler battery 12V 5Ah\nSold on 3 March 2026\nWarranty period ends 2 March 2029' },
+  { name: 'loan noc', categories: ['Vehicle', 'Finance'], expiry: null, text: 'No Objection Certificate\nThe hypothecation on motor car XX02 M 1234 stands terminated\nAll loan instalments are paid\nDate 5 June 2026\nKindly remove the lien from the registration certificate' },
+  { name: 'internship', categories: ['Education', 'Personal'], expiry: null, text: 'INTERNSHIP CERTIFICATE\nRahul Sample, a student of Sample Engineering College, completed an internship in our laboratory from 1 June to 31 July 2026' },
+  { name: 'consolidated marks', categories: ['Education'], expiry: null, text: 'Consolidated Grade Card\nUSN 1XX22CS001\nSemester wise SGPA 8.1 8.4 8.0 8.9\nCGPA 8.35\nResult declared 30 June 2026' },
+  { name: 'fee challan', categories: ['Education', 'Finance'], expiry: null, text: 'College fee payment challan\nStudent: Priya Example\nTuition and hostel fee, odd semester\nAmount 62,000\nLast date to pay 10 August 2026' },
+  { name: 'recommendation', categories: ['Education', 'Personal'], expiry: null, text: 'Letter of Recommendation\nI have taught Dev Sample in two courses at our university and recommend them without reservation for graduate study\nProf. K. Tester' },
+  { name: 'exam admit', categories: ['Education'], expiry: null, text: 'ADMIT CARD\nEntrance examination for postgraduate courses\nCandidate roll no 556677\nExam date 17 May 2026\nReporting time 8:30' },
+  { name: 'aws badge', categories: ['Education', 'Other'], expiry: '2029-10-04', text: 'Professional Certification\nAwarded to Lin Sample for passing the Associate exam\nIssue date: 5 October 2026\nExpiration date: 4 October 2029' },
+  { name: 'form 16', categories: ['Finance'], expiry: null, text: 'FORM NO 16\nCertificate of tax deducted at source on salary\nEmployer TAN XXXX00000X\nGross salary 9,60,000\nTax deducted 41,200\nAssessment year 2026-27' },
+  { name: 'demat', categories: ['Finance'], expiry: null, text: 'Holding statement of securities\nDemat account 1200000000000000\nEquity shares held: 45\nBonds: 2\nPortfolio value as on 31 March 2026: 1,12,300' },
+  { name: 'loan statement', categories: ['Finance'], expiry: null, text: 'Loan account statement\nPersonal loan\nPrincipal outstanding 1,45,000\nEMI 6,200 debited on 5th of every month\nStatement date 1 Dec 2026' },
+  { name: 'donation', categories: ['Finance'], expiry: null, text: 'Donation receipt\nReceived with thanks a sum of 5,000 from Arun Sample\nEligible for deduction under section 80G\nSample Charitable Trust\n2 Feb 2026' },
+  { name: 'quotation', categories: ['Finance', 'Other'], expiry: '2027-01-15', text: 'QUOTATION Q-119\nSupply of 10 LED panels\nTotal 14,500 plus tax\nThis quotation is valid until 15 January 2027' },
+  { name: 'gas bill', categories: ['Finance', 'Personal'], expiry: null, text: 'Piped natural gas invoice\nConsumer no 889900\nConsumption 14.2 SCM\nCurrent charges 812.00\nPayment due 12 November 2026' },
+  { name: 'blood report', categories: ['Medical'], expiry: null, text: 'Haematology\nPatient: Kavya Sample  Sex: F\nWBC 7,200 /uL\nPlatelets 2.5 lakh\nReference range shown alongside\nCollected 11 Sep 2026' },
+  { name: 'referral', categories: ['Medical'], expiry: null, text: 'Referral letter\nDear Colleague, please see this 61 year old with chest pain on exertion and hypertension. Current medication: amlodipine 5 mg daily.\nDr. S. Example, Family Physician' },
+  { name: 'ecg', categories: ['Medical'], expiry: null, text: 'Electrocardiogram report\nRate 72 bpm\nSinus rhythm, normal axis\nNo ST changes\nCardiology department, 4 May 2026' },
+  { name: 'pharmacy bill', categories: ['Medical', 'Finance'], expiry: null, text: 'Lakeside Pharmacy\nMetformin 500 mg tablets x 60\nAtorvastatin 10 mg x 30\nTotal 412.50\nBill date 3 Oct 2026' },
+  { name: 'fitness to fly', categories: ['Medical'], expiry: '2026-12-20', text: 'Fit to fly medical certificate\nThe patient is fit to travel by air\nPregnancy 30 weeks\nThis certificate is valid until 20 December 2026' },
+  { name: 'syrup', categories: ['Medical'], expiry: '2028-02-29', text: 'Cough syrup 100 ml\nDosage: 5 ml twice daily\nBatch CS44\nMfd 03/2026\nExpiry 02/2028' },
+  { name: 'cyber cover', categories: ['Insurance'], expiry: '2027-06-18', text: 'Cyber protection policy\nPolicyholder: M. Sample\nLimit of liability 1,00,000\nPolicy expiry: 18 June 2027\nExclusions apply' },
+  { name: 'claim settlement', categories: ['Insurance', 'Finance'], expiry: null, text: 'Claim settlement advice\nClaim no CL-77120\nThe insurer has approved 23,400 against your health policy\nAmount will be credited within 7 working days' },
+  { name: 'fire policy', categories: ['Insurance'], expiry: '2027-07-31', text: 'Standard Fire and Special Perils Policy\nInsured: Sample Traders\nSum insured 25,00,000\nCover remains in force until 31 July 2027' },
+  { name: 'surrender', categories: ['Insurance'], expiry: null, text: 'Surrender value statement\nEndowment assurance plan no 4410021\nPremiums paid 6 of 15\nSurrender value as on 1 May 2026: 71,000' },
+  { name: 'liability cover', categories: ['Insurance'], expiry: '2027-03-09', text: 'Professional indemnity insurance schedule\nInsurer: Utopia General\nPeriod of insurance 10/03/2026 to 09/03/2027\nDeductible 10,000' },
+  { name: 'power of attorney', categories: ['Personal'], expiry: null, text: 'GENERAL POWER OF ATTORNEY\nI, A. Sample, appoint B. Tester as my lawful attorney to manage my property\nExecuted on 12 January 2026 before a notary' },
+  { name: 'gift deed', categories: ['Personal'], expiry: null, text: 'GIFT DEED\nThe donor out of natural love and affection transfers the schedule property to the donee\nRegistered on 3 August 2024' },
+  { name: 'court order', categories: ['Personal'], expiry: null, text: 'IN THE CIVIL COURT\nOrder\nThe petition between the parties is allowed. The respondent shall hand over possession within 30 days.\nDated 9 October 2026' },
+  { name: 'offer letter', categories: ['Personal'], expiry: null, text: 'OFFER OF EMPLOYMENT\nWe are pleased to appoint you as Analyst at a cost to company of 8,00,000 per annum\nDate of joining 4 January 2027\nHR Department' },
+  { name: 'experience letter', categories: ['Personal', 'Education'], expiry: null, text: 'EXPERIENCE CERTIFICATE\nThis is to certify that Jo Sample worked with us as Designer from March 2022 to June 2026\nWe wish them success' },
+  { name: 'society noc', categories: ['Personal'], expiry: '2027-04-30', text: 'Co-operative Housing Society\nPermission to sublet flat 12\nThis permission is effective from 1 May 2026 and ceases on 30 April 2027' },
+  { name: 'affidavit', categories: ['Personal', 'Identity'], expiry: null, text: 'AFFIDAVIT\nI solemnly affirm that the spelling of my name in my school records and my passport refers to the same person\nSworn before me on 2 July 2026' },
+  { name: 'vpn licence', categories: ['Other', 'Finance', 'Personal'], expiry: '2027-08-21', text: 'Software licence key\nSample Antivirus, 3 devices\nActivated 22 August 2026\nYour licence is active through 21 August 2027' },
+  { name: 'travel itinerary', categories: ['Other', 'Personal'], expiry: null, text: 'Itinerary\nDay 1 Northport to Lakeside, 3 January 2027\nDay 2 boat tour\nDay 3 return\nHotel check-in 2 pm' },
+  { name: 'manual', categories: ['Other'], expiry: null, text: 'Ceiling fan installation guide\nSwitch off the mains before you begin\nFix the downrod and tighten both screws\nModel CF-120' },
+  { name: 'newsletter', categories: ['Other'], expiry: null, text: 'Residents newsletter, December 2026\nThe lift will be serviced on 5 January\nYoga on the terrace every Sunday\nLost: a grey cat' },
+  { name: 'manuscript', categories: ['Other'], expiry: null, text: 'Chapter One\nThe lighthouse keeper had not spoken to anybody since the autumn, and he was beginning to find that he preferred it.' },
+]
