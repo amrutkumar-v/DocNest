@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { accessToken, addDocument, admin, anonClient, closeSql, createUser, FUNCTIONS_URL, isoInDays, latestMail, removeUser, sql, totp } from './helpers'
+import { accessToken, addDocument, admin, ANON_KEY, API_URL, anonClient, closeSql, createUser, FUNCTIONS_URL, isoInDays, latestMail, removeUser, sql, totp } from './helpers'
 
 const linkIn = (mail: { Text: string; HTML: string }) => /https?:\/\/[^\s"<>)]+\/verify\?[^\s"<>)]+/.exec(mail.HTML.replace(/&amp;/g, '&'))![0]
 const deleteAccount = (token: string, body: unknown = { confirm: 'DELETE' }) =>
@@ -90,6 +90,31 @@ describe('accounts and sessions', () => {
     await user.client.rpc('revoke_my_session', { p_session_id: data!.find((s: any) => !s.is_current).id })
     expect((await phone.auth.refreshSession()).error).not.toBeNull()
     expect((await phone.auth.getUser()).error).not.toBeNull()
+    await removeUser(user)
+  })
+
+  it('cuts off an ended session at once, though its access token has not expired', async () => {
+    const user = await createUser('ended')
+    const doc = await addDocument(user)
+    const stale = await accessToken(user)
+    const phone = anonClient()
+    await phone.auth.signInWithPassword({ email: user.email, password: user.password })
+    const headers = { apikey: ANON_KEY, authorization: `Bearer ${stale}`, 'content-type': 'application/json' }
+    const read = async () => (await fetch(`${API_URL}/rest/v1/documents?select=id`, { headers })).json()
+    const file = () => fetch(`${API_URL}/storage/v1/object/authenticated/documents/${doc.storage_path}`, { headers })
+    expect(await read()).toHaveLength(1)
+    expect((await file()).ok).toBe(true)
+
+    await phone.auth.signOut({ scope: 'others' })
+
+    expect(await read()).toEqual([])
+    expect((await file()).ok).toBe(false)
+    const rpc = await fetch(`${API_URL}/rest/v1/rpc/create_share`, { method: 'POST', headers, body: JSON.stringify({ p_document_id: doc.id, p_expires_at: isoInDays(1) }) })
+    expect(rpc.ok).toBe(false)
+    const upload = await fetch(`${API_URL}/storage/v1/object/documents/${user.id}/${randomUUID()}/late.pdf`, { method: 'POST', headers: { ...headers, 'content-type': 'application/pdf' }, body: '%PDF-1.4' })
+    expect(upload.ok).toBe(false)
+    // The session that did the ending carries on.
+    expect((await phone.from('documents').select('id')).data).toHaveLength(1)
     await removeUser(user)
   })
 

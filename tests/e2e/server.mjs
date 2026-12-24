@@ -19,7 +19,7 @@ createServer((request, response) => {
   for (const rule of headers) {
     if (new RegExp(`^${rule.source}$`).test(path)) {
       for (const { key, value } of rule.headers) {
-        if (key !== 'Strict-Transport-Security') response.setHeader(key, value.replaceAll('https://*.supabase.co', api))
+        if (key !== 'Strict-Transport-Security') response.setHeader(key, value.replaceAll(/https:\/\/[a-z0-9]+\.supabase\.co/g, api))
       }
     }
   }

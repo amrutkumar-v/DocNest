@@ -42,7 +42,9 @@ keeps working in between.
 2. **Functions:** `supabase functions deploy share jarvis-api delete-account expiry-reminders`.
    `supabase/config.toml` turns off the gateway's JWT check for them because each does its own:
    share token, assistant token, user session or cron secret.
-3. **Web app:** environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for
+3. **Security header:** `connect-src` in `vercel.json` names the Supabase project. Change it when the
+   web app points at another project, or the browser blocks every request.
+4. **Web app:** environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for
    Production and Preview, then deploy.
 
 ### Auth settings (dashboard)
