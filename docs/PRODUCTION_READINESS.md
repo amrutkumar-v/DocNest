@@ -28,7 +28,6 @@
 | Assistant key on live | Not tested (passes locally) | The same sign-in |
 | Public registration and password recovery | Fails: only Supabase organisation members receive mail | A mail sender, see below |
 | Reminder email | Not set up, not tested | See below |
-| Vercel builds from GitHub | Project not connected | *Vercel → docnest → Settings → Git* |
 
 The security advisor's remaining notes: signed-in users can run the `SECURITY DEFINER` functions (they
 are the intended API and check the caller), three private tables have no policy (no user can reach

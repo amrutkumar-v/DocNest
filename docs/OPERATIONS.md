@@ -28,9 +28,8 @@ As of 23 December 2026:
 | Sign-in | Email and password, address confirmed by email. Google is switched off. **No own SMTP yet**, so only members of the Supabase organisation receive the emails |
 | Reminders | In the app. Email waits for the secrets described below |
 
-The Vercel project is **not connected to the GitHub repository**, so a push builds nothing. Connect it
-under *Vercel → docnest → Settings → Git* with `master` as the production branch. Until then, start
-builds by hand from the *Deployments* page.
+The Vercel project builds from the GitHub repository: a push to `master` deploys the live site, and a
+push to any other branch makes a preview. Database migrations and functions are still applied by hand.
 
 ## Deploying
 
