@@ -117,7 +117,7 @@ Google are off; the server requires 10 characters with a letter and a digit.
 
 Closed on 24 December: `master` holds the new app and Vercel builds from it; the live assistant
 function is current; *secure password change* is on (part of F5); mail goes through the owner's Gmail
-(a recovery message was seen leaving it; no bounce).
+(the owner received a test recovery message).
 
 ## Release steps
 
