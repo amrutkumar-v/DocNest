@@ -64,6 +64,28 @@ session has not been tried end to end. The table above records the findings as a
 | Assistant key | Pass | Refuses calls without a key |
 | Backup download and import | Pass | Not tested |
 
+## Signed-in test on live, 24 December 2026
+
+Run with the owner signed in and one invented insurance paper, deleted for good afterwards.
+
+| Step | Result |
+| --- | --- |
+| Sign-up mail, confirmation, sign-in | Pass (done by the owner) |
+| Upload, text reading, preview | Pass |
+| Suggested expiry date and category, applied | Pass, both correct |
+| Search by words | Pass |
+| Search by the policy number `TEST-000-111` | **Fail** |
+| Reminder created | Pass; delivery on the due date not observed |
+| Share link: create, open without the vault, revoke | Pass; the revoked link is refused |
+| Recycle bin, restore, permanent delete | Pass; no file or record left |
+
+**Bug:** a number containing dashes cannot be found. The index stores `-111`, the search asks for
+`111`. Confirmed on the stored text; the fix is in `search_documents` (also match the dash form) and
+needs a database migration.
+
+Not tested on live: download, versions, folders, tags, passcode, assistant key, password change,
+two-step verification, account deletion.
+
 ## Failure cases (local)
 
 | Case | Result |
@@ -89,7 +111,7 @@ Google are off; the server requires 10 characters with a letter and a digit.
 ## Blockers
 
 1. **Mail:** without own SMTP, only Supabase organisation members receive sign-up and recovery mail.
-2. **No signed-in test on live:** it needs an account created by the owner.
+2. **Signed-in test on live is partial,** and it found a search bug (below).
 3. **No backups:** the free plan makes none and no routine exists. Restore steps in
    [OPERATIONS.md](./OPERATIONS.md) were rehearsed locally earlier, not repeated in this audit.
 4. **Vercel is not connected to GitHub.** Since 24 December `master` holds the new app, the live
