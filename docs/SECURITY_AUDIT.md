@@ -94,8 +94,10 @@ A second run the same day:
 | Assistant token: create, revoke | Pass |
 | Assistant calls with that token | **Not run**: the value could not be copied out of the test browser |
 
-Not tested on live: assistant calls, share passcode, password change, two-step verification,
-account deletion.
+Two-step verification, done by the owner the same day: turned on with an authenticator app, then a
+sign-out and a sign-in that asked for the code. Pass.
+
+Not tested on live: assistant calls, share passcode, password change, account deletion.
 
 ## Failure cases (local)
 
