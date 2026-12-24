@@ -34,7 +34,7 @@ grants (215) have identical fingerprints on live and on the tested local databas
 | F3 | Low | A signed file link works for anyone holding it until it expires, even after sign-out. The app's own code creates none | Document it; nothing to change in the app |
 | F4 | Low | The content security policy allows `http://localhost:11434` (optional local model) and any `*.supabase.co` | Name the project host; drop the local address if unused |
 | F5 | Low | Leaked-password check off (paid plan); password change does not require a recent sign-in at the server | Turn on *secure password change* |
-| F6 | Low | Two test accounts with unknown passwords remain on live, one with a session | Delete them |
+| F6 | Low | Two test accounts with unknown passwords remained on live, one with a session | Done: deleted 24 December |
 | F7 | Info | Functions allow any web origin; they use bearer tokens, not cookies. No CAPTCHA on sign-up | Add CAPTCHA before opening registration |
 
 ## Fixes made after the audit
