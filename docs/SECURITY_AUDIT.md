@@ -39,8 +39,10 @@ grants (215) have identical fingerprints on live and on the tested local databas
 
 ## Fixes made after the audit
 
-Both are in the repository and pass the tests. **Neither is on the live site yet**, so live still has
-F1 and F4.
+Both are on the live site since 24 December 2026 (web app `dpl_G9fXXpP4GoWsFwKvsBoCAyvmJ8kA`). On
+live, read-only checks show a real session passes, an unknown one is refused and an assistant call
+passes; the header names the project and the app's requests are not blocked. Ending a real live
+session has not been tried end to end. The table above records the findings as audited.
 
 - **F1:** migration `20261223100000_end_sessions_at_once.sql` requires the token's session to still
   exist, for tables, files and functions. A new test failed before it and passes after.
@@ -95,8 +97,6 @@ Google are off; the server requires 10 characters with a letter and a digit.
 
 ## Release steps
 
-0. Apply the session migration: `npx supabase db push` (check the list shows only that one), then
-   redeploy the web app for the header.
 1. Deploy the function: `npx supabase functions deploy jarvis-api --project-ref jnfmlnbnwygfsnljvuew`
 2. Set the rollback point: `git tag -a rollback/master-before-v1 origin/master -m "before v1"`
 3. Merge: `git checkout master`, then `git merge --ff-only upgrade/docnest-v1`, then

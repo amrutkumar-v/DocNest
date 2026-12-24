@@ -15,7 +15,7 @@
 | Live access rules | Row level security on every table, no public bucket, anonymous call to a user function returns 401 |
 | Password rule | Server requires 10 characters with a letter and a digit (checked with `supabase config diff`) |
 | Reminder timer | No failed runs |
-| Web app deployed | `dpl_BZpXPYTNwyLWkukhtRLHXuRqbZP6` (commit `cd90ae5`) |
+| Web app deployed | `dpl_G9fXXpP4GoWsFwKvsBoCAyvmJ8kA` (commit `7ba5103`, 24 December) |
 
 ## Not passed
 
@@ -58,6 +58,6 @@ were written by the author of the rules.
 
 | What | To |
 | --- | --- |
-| Web app | `dpl_EPMxqC6Z5u3TEoY3CUasCKLDUmcD` (commit `361e56c`) |
+| Web app | `dpl_BZpXPYTNwyLWkukhtRLHXuRqbZP6` (commit `cd90ae5`) |
 | `master` | `71ee938`, the old app |
 | Database | Migrations only add; do not drop tables |
