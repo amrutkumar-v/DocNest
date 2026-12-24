@@ -25,7 +25,7 @@ As of 23 December 2026:
 | Address | <https://docnest-three.vercel.app> |
 | Web app | Vercel project `docnest`, built from `master` |
 | Backend | Supabase project `jnfmlnbnwygfsnljvuew`, all migrations and all four functions |
-| Sign-in | Email and password, address confirmed by email. Google is switched off. **No own SMTP yet**, so only members of the Supabase organisation receive the emails |
+| Sign-in | Email and password, address confirmed by email. Google is switched off. Mail goes out through the owner's Gmail account (custom SMTP, 30 messages an hour) |
 | Reminders | In the app. Email waits for the secrets described below |
 
 The Vercel project builds from the GitHub repository: a push to `master` deploys the live site, and a

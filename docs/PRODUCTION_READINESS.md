@@ -26,7 +26,6 @@
 | --- | --- | --- |
 | Signed-in workflows on live | Not tested. No test account exists | The owner creates one and signs in |
 | Assistant key on live | Not tested (passes locally) | The same sign-in |
-| Public registration and password recovery | Fails: only Supabase organisation members receive mail | A mail sender, see below |
 | Reminder email | Not set up, not tested | See below |
 
 The security advisor's remaining notes: signed-in users can run the `SECURITY DEFINER` functions (they

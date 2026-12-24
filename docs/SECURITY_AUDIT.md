@@ -111,17 +111,17 @@ Google are off; the server requires 10 characters with a letter and a digit.
 
 ## Blockers
 
-1. **Mail:** without own SMTP, only Supabase organisation members receive sign-up and recovery mail.
-2. **Signed-in test on live is partial** (see below for what was not covered).
-3. **No backups:** the free plan makes none and no routine exists. Restore steps in
+1. **Signed-in test on live is partial** (see below for what was not covered).
+2. **No backups:** the free plan makes none and no routine exists. Restore steps in
    [OPERATIONS.md](./OPERATIONS.md) were rehearsed locally earlier, not repeated in this audit.
-4. **Vercel is not connected to GitHub.** Since 24 December `master` holds the new app, the live
-   assistant function is current and *secure password change* is on (part of F5).
+
+Closed on 24 December: `master` holds the new app and Vercel builds from it; the live assistant
+function is current; *secure password change* is on (part of F5); mail goes through the owner's Gmail
+(a recovery message was seen leaving it; no bounce).
 
 ## Release steps
 
-1. Connect the repository under *Vercel → docnest → Settings → Git*.
-2. Set SMTP, take a first backup, then run the signed-in workflows on live.
-3. Tag `v1.0.0` only when every blocker is closed.
+1. Take a first backup and finish the signed-in workflows on live.
+2. Tag `v1.0.0` only when every blocker is closed.
 
 Rollback targets are in [PRODUCTION_READINESS.md](./PRODUCTION_READINESS.md).
