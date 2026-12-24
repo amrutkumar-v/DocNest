@@ -5,12 +5,12 @@ import { expect, signIn, test } from './helpers'
 
 test('wrong password, forgotten password, and the new one', async ({ page, user }) => {
   await page.goto('/documents')
-  await page.getByLabel('Email').fill(user.email)
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
   await page.getByLabel('Password').fill('not-the-password-1')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByText('That email and password do not match.')).toBeVisible()
   await page.getByRole('button', { name: 'Forgot password?' }).click()
-  await page.getByLabel('Email').fill(user.email)
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
   await page.getByRole('button', { name: 'Send reset link' }).click()
   await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible()
   const mail = await latestMail(user.email)
@@ -49,7 +49,7 @@ test('two-step verification: turn on, sign in with it, turn off', async ({ page,
   await expect(page.getByText('Two-step verification is on')).toBeVisible()
 
   await page.getByRole('main').getByRole('button', { name: 'Sign out', exact: true }).click()
-  await page.getByLabel('Email').fill(user.email)
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
   await page.getByLabel('Password').fill(user.password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Two-step verification' })).toBeVisible()

@@ -14,7 +14,7 @@ test('register, upload, preview, organise, search, remind, share, revoke, delete
       await page.goto('/')
       await page.getByRole('button', { name: 'Create an account' }).click()
       await page.getByLabel('Name (optional)').fill('Asha Example')
-      await page.getByLabel('Email').fill(email)
+      await page.getByLabel('Email', { exact: true }).fill(email)
       await page.getByLabel('Password').fill('short')
       await page.getByRole('button', { name: 'Create account' }).click()
       await expect(page.getByText('Use at least 10 characters.')).toBeVisible()

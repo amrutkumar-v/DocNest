@@ -37,7 +37,7 @@ export { expect }
 
 export async function signIn(page: Page, user: Pick<TestUser, 'email' | 'password'>, path = '/dashboard') {
   await page.goto(path)
-  await page.getByLabel('Email').fill(user.email)
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
   await page.getByLabel('Password').fill(user.password)
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.getByRole('navigation', { name: 'Main' }).first()).toBeVisible()
