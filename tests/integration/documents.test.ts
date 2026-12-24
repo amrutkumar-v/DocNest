@@ -101,6 +101,17 @@ describe('document lifecycle', () => {
     expect(await search({ p_category: 'Insurance', p_expires_from: '2027-03-01', p_expires_to: '2027-04-01' })).toHaveLength(1)
   })
 
+  it('finds numbers written with dashes and slashes, the way they appear on the paper', async () => {
+    const doc = await addDocument(user, { title: 'Reference numbers' })
+    const pages = [{ n: 1, text: 'Policy number TEST-000-111\nIssued 01/02/2027\nAccount AB-4471' }]
+    await user.client.from('document_contents').insert({ document_id: doc.id, source: 'embedded', pages })
+    for (const query of ['TEST-000-111', 'test-000', '01/02/2027', 'AB-4471', 'test 000 111']) {
+      const hits = await search({ p_query: query })
+      expect(hits.map((h: { id: string }) => h.id), query).toContain(doc.id)
+    }
+    expect((await search({ p_query: 'TEST-000-999' })).map((h: { id: string }) => h.id)).not.toContain(doc.id)
+  })
+
   it('finds exact and near duplicates, and not unrelated text', async () => {
     const words = (seed: string) => Array.from({ length: 120 }, (_, i) => `${seed}${i * 7 % 31} clause${i}`).join(' ')
     const add = async (title: string, text: string, hash: string) => {
