@@ -84,8 +84,18 @@ stores `-111` and the search asked for `111`. Migration `20261224100000_search_n
 matches the query read the same way as the paper. Database tests 78/78, browser tests 24/24, and a
 live search for `TEST-000-111` now finds an invented paper (deleted afterwards).
 
-Not tested on live: download, versions, folders, tags, passcode, assistant key, password change,
-two-step verification, account deletion.
+A second run the same day:
+
+| Step | Result |
+| --- | --- |
+| Tags on upload, folder create, move and delete | Pass |
+| New version, make the old one current | Pass |
+| Download | Pass: the current version's text under its own name |
+| Assistant token: create, revoke | Pass |
+| Assistant calls with that token | **Not run**: the value could not be copied out of the test browser |
+
+Not tested on live: assistant calls, share passcode, password change, two-step verification,
+account deletion.
 
 ## Failure cases (local)
 
