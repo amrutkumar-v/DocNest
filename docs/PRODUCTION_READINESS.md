@@ -15,6 +15,9 @@
 | Live access rules | Row level security on every table, no public bucket, anonymous call to a user function returns 401 |
 | Password rule | Server requires 10 characters with a letter and a digit (checked with `supabase config diff`) |
 | Reminder timer | No failed runs |
+| Merged into `master` | 24 December, rollback tag `rollback/master-before-v1` |
+| Assistant function | Current reading rules deployed 24 December |
+| Secure password change | On |
 | Web app deployed | `dpl_G9fXXpP4GoWsFwKvsBoCAyvmJ8kA` (commit `7ba5103`, 24 December) |
 
 ## Not passed
@@ -25,9 +28,7 @@
 | Assistant key on live | Not tested (passes locally) | The same sign-in |
 | Public registration and password recovery | Fails: only Supabase organisation members receive mail | A mail sender, see below |
 | Reminder email | Not set up, not tested | See below |
-| Merge into `master` | Not done | Approval for the merge and push |
-| Assistant function on live | Runs the previous reading rules | Approval for the deploy |
-| Vercel builds from GitHub | Project not connected | *Vercel → docnest → Settings → Git*, after the merge |
+| Vercel builds from GitHub | Project not connected | *Vercel → docnest → Settings → Git* |
 
 The security advisor's remaining notes: signed-in users can run the `SECURITY DEFINER` functions (they
 are the intended API and check the caller), three private tables have no policy (no user can reach

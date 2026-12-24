@@ -92,17 +92,13 @@ Google are off; the server requires 10 characters with a letter and a digit.
 2. **No signed-in test on live:** it needs an account created by the owner.
 3. **No backups:** the free plan makes none and no routine exists. Restore steps in
    [OPERATIONS.md](./OPERATIONS.md) were rehearsed locally earlier, not repeated in this audit.
-4. **Release is split:** `master` holds the old app, the live assistant function runs older reading
-   rules (a reading difference only), and Vercel is not connected to GitHub.
+4. **Vercel is not connected to GitHub.** Since 24 December `master` holds the new app, the live
+   assistant function is current and *secure password change* is on (part of F5).
 
 ## Release steps
 
-1. Deploy the function: `npx supabase functions deploy jarvis-api --project-ref jnfmlnbnwygfsnljvuew`
-2. Set the rollback point: `git tag -a rollback/master-before-v1 origin/master -m "before v1"`
-3. Merge: `git checkout master`, then `git merge --ff-only upgrade/docnest-v1`, then
-   `git push origin master rollback/master-before-v1`
-4. Connect the repository under *Vercel → docnest → Settings → Git*.
-5. Set SMTP, take a first backup, then run the signed-in workflows on live.
-6. Tag `v1.0.0` only when every blocker is closed.
+1. Connect the repository under *Vercel → docnest → Settings → Git*.
+2. Set SMTP, take a first backup, then run the signed-in workflows on live.
+3. Tag `v1.0.0` only when every blocker is closed.
 
 Rollback targets are in [PRODUCTION_READINESS.md](./PRODUCTION_READINESS.md).

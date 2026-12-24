@@ -23,15 +23,14 @@ As of 23 December 2026:
 | | |
 | --- | --- |
 | Address | <https://docnest-three.vercel.app> |
-| Web app | Vercel project `docnest`, built from `upgrade/docnest-v1` |
+| Web app | Vercel project `docnest`, built from `master` |
 | Backend | Supabase project `jnfmlnbnwygfsnljvuew`, all migrations and all four functions |
 | Sign-in | Email and password, address confirmed by email. Google is switched off. **No own SMTP yet**, so only members of the Supabase organisation receive the emails |
 | Reminders | In the app. Email waits for the secrets described below |
 
-The Vercel project is **not connected to the GitHub repository**, so a push builds nothing; that is
-why branches had no preview. Connect it under *Vercel → docnest → Settings → Git*, and set the
-production branch deliberately: the default branch still holds the old app until the upgrade branch
-is merged. Until then, start builds by hand from the *Deployments* page.
+The Vercel project is **not connected to the GitHub repository**, so a push builds nothing. Connect it
+under *Vercel → docnest → Settings → Git* with `master` as the production branch. Until then, start
+builds by hand from the *Deployments* page.
 
 ## Deploying
 
